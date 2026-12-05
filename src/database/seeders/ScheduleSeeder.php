@@ -25,6 +25,14 @@ class ScheduleSeeder extends AbstractScheduleSeeder
                 'ping_before'       => null,
                 'ping_after'        => null,
             ],
+            [
+                'command'           => 'discordpings:plugin-health',
+                'expression'        => '23 4 * * *',
+                'allow_overlap'     => false,
+                'allow_maintenance' => false,
+                'ping_before'       => null,
+                'ping_after'        => null,
+            ],
         ];
     }
 

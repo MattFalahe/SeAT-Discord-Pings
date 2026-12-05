@@ -12,6 +12,53 @@ Route::group([
         ->name('discordpings.help')
         ->middleware('can:discordpings.view');
 
+    // Ping Requests: line members
+    Route::get('/requests', 'PingRequestController@index')
+        ->name('discordpings.requests')
+        ->middleware('can:discordpings.line_member');
+
+    Route::get('/requests/systems', 'PingRequestController@systems')
+        ->name('discordpings.requests.systems')
+        ->middleware('can:discordpings.line_member');
+
+    Route::get('/requests/systems/{id}/locations', 'PingRequestController@locations')
+        ->name('discordpings.requests.locations')
+        ->middleware('can:discordpings.line_member');
+
+    Route::get('/requests/ships', 'PingRequestController@ships')
+        ->name('discordpings.requests.ships')
+        ->middleware('can:discordpings.line_member');
+
+    Route::get('/requests/answers', 'PingRequestController@answers')
+        ->name('discordpings.requests.answers')
+        ->middleware('can:discordpings.line_member');
+
+    Route::post('/requests/{id}/press', 'PingRequestController@press')
+        ->name('discordpings.requests.press')
+        ->middleware('can:discordpings.line_member');
+
+    Route::post('/requests/details/{token}', 'PingRequestController@details')
+        ->name('discordpings.requests.details')
+        ->middleware('can:discordpings.line_member')
+        ->where('token', '[0-9a-f]{40}');
+
+    Route::post('/requests/details/{token}/close', 'PingRequestController@close')
+        ->name('discordpings.requests.close')
+        ->middleware('can:discordpings.line_member')
+        ->where('token', '[0-9a-f]{40}');
+
+    Route::post('/requests/{id}/presets', 'PingRequestController@storePreset')
+        ->name('discordpings.requests.presets.store')
+        ->middleware('can:discordpings.line_member');
+
+    Route::put('/requests/presets/{id}', 'PingRequestController@updatePreset')
+        ->name('discordpings.requests.presets.update')
+        ->middleware('can:discordpings.line_member');
+
+    Route::delete('/requests/presets/{id}', 'PingRequestController@destroyPreset')
+        ->name('discordpings.requests.presets.destroy')
+        ->middleware('can:discordpings.line_member');
+
     // Templates
     Route::get('/templates', 'TemplateController@index')
         ->name('discordpings.templates')
@@ -57,6 +104,25 @@ Route::group([
     Route::post('/send-multiple', 'PingController@sendMultiple')
         ->name('discordpings.send.multiple')
         ->middleware('can:discordpings.send_multiple');
+
+    // Suggestions on the Send and Schedule forms
+    Route::get('/send/systems', 'BroadcastLookupController@systems')
+        ->name('discordpings.send.systems')
+        ->middleware('can:discordpings.send');
+
+    Route::get('/send/systems/{id}/locations', 'BroadcastLookupController@locations')
+        ->name('discordpings.send.locations')
+        ->middleware('can:discordpings.send')
+        ->where('id', '[0-9]+');
+
+    // Who the mention box pings, and the linked Discord accounts to pick from
+    Route::get('/send/mentions', 'BroadcastLookupController@mentions')
+        ->name('discordpings.send.mentions')
+        ->middleware('can:discordpings.send');
+
+    Route::get('/send/members', 'BroadcastLookupController@members')
+        ->name('discordpings.send.members')
+        ->middleware('can:discordpings.send');
     
     // Discord Configuration (Webhooks, Roles, Channels)
     Route::get('/config', 'DiscordConfigController@index')
@@ -117,6 +183,45 @@ Route::group([
 
     Route::post('/config/pap-types/{id}/toggle', 'DiscordConfigController@togglePapType')
         ->name('discordpings.config.pap-types.toggle')
+        ->middleware('can:discordpings.manage_webhooks');
+
+    // Ping Requests: the buttons line members get
+    Route::post('/config/ping-requests', 'PingRequestButtonController@store')
+        ->name('discordpings.config.ping-requests.store')
+        ->middleware('can:discordpings.manage_webhooks');
+
+    Route::post('/config/ping-requests/examples', 'PingRequestButtonController@loadExamples')
+        ->name('discordpings.config.ping-requests.examples')
+        ->middleware('can:discordpings.manage_webhooks');
+
+    Route::post('/config/ping-requests/read-format', 'PingRequestButtonController@readFormat')
+        ->name('discordpings.config.ping-requests.read-format')
+        ->middleware('can:discordpings.manage_webhooks');
+
+    Route::put('/config/ping-requests/{id}', 'PingRequestButtonController@update')
+        ->name('discordpings.config.ping-requests.update')
+        ->middleware('can:discordpings.manage_webhooks');
+
+    Route::post('/config/ping-requests/{id}/toggle', 'PingRequestButtonController@toggle')
+        ->name('discordpings.config.ping-requests.toggle')
+        ->middleware('can:discordpings.manage_webhooks');
+
+    Route::delete('/config/ping-requests', 'PingRequestButtonController@destroyMany')
+        ->name('discordpings.config.ping-requests.destroy-many')
+        ->middleware('can:discordpings.manage_webhooks');
+
+    Route::delete('/config/ping-requests/{id}', 'PingRequestButtonController@destroy')
+        ->name('discordpings.config.ping-requests.destroy')
+        ->middleware('can:discordpings.manage_webhooks');
+
+    // What the Send and Schedule forms start from
+    Route::post('/config/send-defaults', 'DiscordConfigController@updateSendDefaults')
+        ->name('discordpings.config.send-defaults')
+        ->middleware('can:discordpings.manage_webhooks');
+
+    // Whether a broadcast may ping @everyone and @here
+    Route::post('/config/mass-mentions', 'DiscordConfigController@updateMassMentions')
+        ->name('discordpings.config.mass-mentions')
         ->middleware('can:discordpings.manage_webhooks');
 
     // Structure Timer integration settings

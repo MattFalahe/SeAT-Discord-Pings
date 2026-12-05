@@ -5,6 +5,7 @@ namespace DiscordPings;
 use Seat\Services\AbstractSeatPlugin;
 use DiscordPings\Console\Commands\ProcessScheduledPings;
 use DiscordPings\Console\Commands\CleanupPingHistory;
+use DiscordPings\Console\Commands\ReportPluginHealth;
 
 class DiscordPingsServiceProvider extends AbstractSeatPlugin
 {
@@ -24,6 +25,7 @@ class DiscordPingsServiceProvider extends AbstractSeatPlugin
             $this->commands([
                 ProcessScheduledPings::class,
                 CleanupPingHistory::class,
+                ReportPluginHealth::class,
             ]);
         }
 
@@ -41,6 +43,12 @@ class DiscordPingsServiceProvider extends AbstractSeatPlugin
         // timer subscription, so we only need to declare the capability +
         // subscribe pattern here.
         $this->registerMiningExtractionSubscription();
+
+        // Tells Manager Core which build runs here, in every process. Guarded
+        // on Ecosystem itself, which a Manager Core older than 1.2.1 lacks.
+        if (class_exists(\ManagerCore\Ecosystem::class)) {
+            \ManagerCore\Ecosystem::announce('seat-discord-pings');
+        }
     }
 
     /**
@@ -62,6 +70,11 @@ class DiscordPingsServiceProvider extends AbstractSeatPlugin
      */
     private function add_database_seeders()
     {
+        // Migration 000006 already adds the same two schedules, and the seeder only inserts one that's missing.
+        $this->registerDatabaseSeeders([
+            \DiscordPings\Database\Seeders\ScheduleSeeder::class,
+        ]);
+
         $this->publishes([
             __DIR__ . '/database/seeders/' => database_path('seeders/'),
         ], ['seeders', 'seat']);

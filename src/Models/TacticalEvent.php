@@ -3,8 +3,8 @@
 namespace DiscordPings\Models;
 
 use Carbon\Carbon;
+use DiscordPings\Models\Concerns\VisibleToViewer;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 
 /**
  * A tactical event ingested from another plugin via Manager Core's EventBus.
@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  */
 class TacticalEvent extends Model
 {
+    use VisibleToViewer;
+
     protected $table = 'discord_tactical_events';
 
     protected $fillable = [
@@ -44,7 +46,7 @@ class TacticalEvent extends Model
 
     /**
      * Scheduled pings an FC has set up for this op (form-up broadcasts
-     * created from the Calendar modal or the FC Opportunities board).
+     * created from the Schedule button on FC Opportunities).
      * Pure informational correlation — pruning a tactical event does
      * NOT cascade-delete its scheduled-ping rows.
      */
@@ -54,7 +56,7 @@ class TacticalEvent extends Model
     }
 
     /**
-     * Active timers — still relevant, shown solid on the calendar.
+     * Active timers — still relevant, shown solid on FC Opportunities.
      */
     public function scopeActive($query)
     {
@@ -62,8 +64,9 @@ class TacticalEvent extends Model
     }
 
     /**
-     * Everything that belongs on the calendar — active plus elapsed (elapsed
-     * renders dimmed). Dismissed timers are hidden.
+     * Everything FC Opportunities shows — active plus elapsed (elapsed
+     * renders dimmed). Dismissed timers are hidden. The name is from when
+     * timers were on the Calendar.
      */
     public function scopeOnCalendar($query)
     {
@@ -71,67 +74,83 @@ class TacticalEvent extends Model
     }
 
     /**
-     * Apply the cross-plugin visibility contract for a given viewer.
+     * Permissions the publishing plugin says a viewer must hold before this
+     * row may be shown to them. All of them, not any one: a publisher's gate
+     * is a requirement, unlike a request button's audience.
      *
-     * An event is visible when BOTH gates pass:
-     *   - corporation_id is null (global) OR one of the viewer's corps
-     *   - role_id is null (no gate) OR one of the viewer's SeAT roles
+     * Empty means no gate. That covers every row ingested before publishers
+     * started declaring one, and every row from a publisher whose operator
+     * has not asked for it, so nothing changes for an install that upgrades
+     * and does nothing else.
      *
-     * Corp membership uses the canonical ecosystem resolver
-     * (refresh_tokens + character_affiliations).
+     * Read from the stored envelope rather than a column of its own: the
+     * envelope is kept verbatim for exactly this kind of forward
+     * compatibility, and the gate runs over the few dozen rows a window
+     * holds rather than in SQL, so there is nothing to index.
      */
-    public function scopeVisibleTo($query, $user)
+    public function requiredPermissions(): array
     {
-        // Admin bypass — superusers and Broadcast admins see every event
-        // regardless of corp/role scope. Mirrors SM's StructureBoard pattern
-        // (StructureBoardController::index sets $isBoardAdmin from isAdmin()
-        // and lets that bypass Timer::visibleTo()). Without this, operators
-        // testing via the Notification Lab couldn't see their test events
-        // in FC Opportunities: test structures are owned by the 2.1B test
-        // corp range that no real user is a member of, so the per-corp
-        // filter below silently hides them.
-        if ($user && ($user->isAdmin() || $user->can('discordpings.admin'))) {
-            return $query;
+        $payload  = is_array($this->payload) ? $this->payload : [];
+        $declared = $payload['visibility']['required_permissions'] ?? [];
+
+        if (! is_array($declared)) {
+            return [];
         }
 
-        $corpIds = [];
-        $roleIds = [];
-
-        if ($user) {
-            try {
-                $corpIds = DB::table('refresh_tokens')
-                    ->where('refresh_tokens.user_id', $user->id)
-                    ->whereNull('refresh_tokens.deleted_at')
-                    ->join('character_affiliations', 'refresh_tokens.character_id', '=', 'character_affiliations.character_id')
-                    ->pluck('character_affiliations.corporation_id')
-                    ->map(fn ($id) => (int) $id)
-                    ->unique()
-                    ->values()
-                    ->all();
-            } catch (\Throwable $e) {
-                $corpIds = [];
-            }
-
-            try {
-                $roleIds = $user->roles->pluck('id')->map(fn ($id) => (int) $id)->all();
-            } catch (\Throwable $e) {
-                $roleIds = [];
+        $clean = [];
+        foreach ($declared as $permission) {
+            if (is_string($permission) && trim($permission) !== '') {
+                $clean[] = trim($permission);
             }
         }
 
-        return $query
-            ->where(function ($q) use ($corpIds) {
-                $q->whereNull('corporation_id');
-                if (! empty($corpIds)) {
-                    $q->orWhereIn('corporation_id', $corpIds);
-                }
-            })
-            ->where(function ($q) use ($roleIds) {
-                $q->whereNull('role_id');
-                if (! empty($roleIds)) {
-                    $q->orWhereIn('role_id', $roleIds);
-                }
-            });
+        return $clean;
+    }
+
+    /**
+     * Whether the publisher calls this row opsec-sensitive, for labelling.
+     * It carries no gate of its own: what a publisher wants enforced is in
+     * requiredPermissions().
+     */
+    public function isSensitive(): bool
+    {
+        $payload = is_array($this->payload) ? $this->payload : [];
+
+        return (bool) ($payload['visibility']['sensitive'] ?? false);
+    }
+
+    /**
+     * The publisher's half of the visibility contract, which scopeVisibleTo()
+     * cannot express, because a per-viewer permission check is not a column.
+     *
+     * Not bypassed for discordpings.admin, on purpose. Being an admin of this
+     * plugin says nothing about whether another plugin's operator wanted you
+     * reading its timers. A SeAT superuser passes regardless, since SeAT
+     * grants a superuser every permission before a policy is consulted.
+     *
+     * Every path that hands a row to a viewer runs this, the ones that look a
+     * single row up by id included, or an FC could reach a hidden op by
+     * guessing its number.
+     */
+    public function passesPublisherGate($user): bool
+    {
+        $required = $this->requiredPermissions();
+
+        if ($required === []) {
+            return true;
+        }
+
+        if (! $user) {
+            return false;
+        }
+
+        foreach ($required as $permission) {
+            if (! $user->can($permission)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

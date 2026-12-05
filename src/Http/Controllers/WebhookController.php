@@ -5,9 +5,11 @@ use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Schema;
 use DiscordPings\Models\DiscordWebhook;
 use DiscordPings\Helpers\DiscordHelper;
+use DiscordPings\Services\PingRequests\ErrorText;
 use Seat\Web\Models\Acl\Role;
 
 class WebhookController extends Controller
@@ -77,6 +79,7 @@ class WebhookController extends Controller
                 'embed_color' => 'required|string|regex:/^#[0-9A-Fa-f]{6}$/',
                 'receives_structure_alerts' => 'nullable|boolean',
                 'receives_mining_alerts' => 'nullable|boolean',
+                'receives_plugin_health' => 'nullable|boolean',
                 'corporation_id' => 'nullable|integer',
                 'role_ids' => 'nullable|array',
                 'role_ids.*' => 'exists:roles,id',
@@ -90,6 +93,7 @@ class WebhookController extends Controller
                 'is_active' => true,
                 'receives_structure_alerts' => $request->boolean('receives_structure_alerts'),
                 'receives_mining_alerts' => $request->boolean('receives_mining_alerts'),
+                'receives_plugin_health' => $request->boolean('receives_plugin_health'),
                 'corporation_id' => $request->filled('corporation_id') ? (int) $request->input('corporation_id') : null,
                 'created_by' => auth()->id(),
             ]);
@@ -101,6 +105,8 @@ class WebhookController extends Controller
             return redirect()->route('discordpings.webhooks')
                 ->with('success', 'Webhook created successfully!');
                 
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Discord Pings webhook store error: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Failed to create webhook. Please check logs.');
@@ -139,6 +145,7 @@ class WebhookController extends Controller
                 'is_active' => 'boolean',
                 'receives_structure_alerts' => 'nullable|boolean',
                 'receives_mining_alerts' => 'nullable|boolean',
+                'receives_plugin_health' => 'nullable|boolean',
                 'corporation_id' => 'nullable|integer',
                 'role_ids' => 'nullable|array',
                 'role_ids.*' => 'exists:roles,id',
@@ -152,6 +159,7 @@ class WebhookController extends Controller
                 'is_active' => $validated['is_active'] ?? true,
                 'receives_structure_alerts' => $request->boolean('receives_structure_alerts'),
                 'receives_mining_alerts' => $request->boolean('receives_mining_alerts'),
+                'receives_plugin_health' => $request->boolean('receives_plugin_health'),
                 'corporation_id' => $request->filled('corporation_id') ? (int) $request->input('corporation_id') : null,
             ]);
 
@@ -160,6 +168,8 @@ class WebhookController extends Controller
             return redirect()->route('discordpings.webhooks')
                 ->with('success', 'Webhook updated successfully!');
                 
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Discord Pings webhook update error: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Failed to update webhook. Please check logs.');
@@ -228,15 +238,17 @@ class WebhookController extends Controller
                 ], 400);
             }
         } catch (\Exception $e) {
+            $error = ErrorText::safe($e->getMessage());
+
             Log::error('Discord Pings webhook test error', [
                 'webhook_id' => $id,
-                'error' => $e->getMessage(),
+                'error' => $error,
                 'trace' => $e->getTraceAsString()
             ]);
-            
+
             return response()->json([
-                'success' => false, 
-                'message' => 'Test failed: ' . $e->getMessage()
+                'success' => false,
+                'message' => 'Test failed: ' . $error
             ], 500);
         }
     }

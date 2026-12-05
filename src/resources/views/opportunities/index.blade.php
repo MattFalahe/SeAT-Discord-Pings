@@ -5,7 +5,7 @@
 
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/discordpings/css/vendor/dataTables.bootstrap4.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=6">
 <style>
     /* Page-specific only — chrome lives in canonical CSS */
     .ops-meta-row {
@@ -43,11 +43,99 @@
     .op-type-icon { font-size: 0.95rem; margin-right: 4px; }
     #opportunitiesTable a { color: #a5b4fc; }
     #opportunitiesTable .badge { font-size: 0.78rem; }
+    #requestsTable .badge { font-size: 0.78rem; }
+    .ops-ago { font-size: 0.8rem; color: #9ca3af; }
+    .ops-request-text { white-space: pre-wrap; font-size: 0.85rem; max-width: 480px; }
+    .ops-answered { font-size: 0.85rem; white-space: nowrap; }
+    .ops-answered-at { font-size: 0.8rem; color: #9ca3af; }
 </style>
 @endpush
 
 @section('full')
 <div class="discord-pings-wrapper">
+    @if($requestsInUse ?? false)
+        <div class="card card-dark">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-hand-paper"></i> Member requests from the last {{ $requestHours }} hours
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table id="requestsTable" class="table table-striped table-hover" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>Sent (EVE)</th>
+                                <th>Request</th>
+                                <th>From</th>
+                                <th>What they wrote</th>
+                                <th>Answered by</th>
+                                <th class="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach($requests as $memberRequest)
+                            @php
+                                $sentIso = $memberRequest->created_at->utc()->toIso8601String();
+                                $requestButton = (string) ($memberRequest->fields['button'] ?? '');
+                                $wrote = trim((string) $memberRequest->message);
+                            @endphp
+                            <tr>
+                                <td data-order="{{ $memberRequest->created_at->timestamp }}">
+                                    <span class="ops-eve-time eve-time" data-eve-time="{{ $sentIso }}" data-show-local>
+                                        {{ $memberRequest->created_at->utc()->format('Y-m-d H:i') }} EVE
+                                    </span>
+                                    <br><span class="ops-ago" data-sent-at="{{ $sentIso }}"></span>
+                                </td>
+                                <td>
+                                    @include('discordpings::requests.partials.type-badge', ['row' => $memberRequest])
+                                    {{ $requestButton }}
+                                </td>
+                                <td>
+                                    <strong>{{ $memberRequest->fields['main'] ?? $memberRequest->user_name }}</strong>
+                                    @if(! empty($memberRequest->fields['corporation']))
+                                        <br><small>{{ $memberRequest->fields['corporation'] }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($wrote !== '' && $wrote !== $requestButton)
+                                        <div class="ops-request-text">{{ Str::limit($wrote, 300) }}</div>
+                                    @else
+                                        <span class="text-muted" style="font-size: 0.85rem;">Nothing filled in</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($requestAnswers === null)
+                                        <span class="text-muted" style="font-size: 0.85rem;">Couldn't check</span>
+                                    @elseif (empty($requestAnswers[$memberRequest->id]))
+                                        <span class="text-muted" style="font-size: 0.85rem;">Nobody yet</span>
+                                    @else
+                                        @foreach ($requestAnswers[$memberRequest->id] as $answer)
+                                            <div class="ops-answered">
+                                                <i class="fas fa-user-check text-success"></i>
+                                                <strong>{{ $answer['name'] }}</strong>
+                                                <span class="ops-answered-at eve-time" data-eve-time="{{ gmdate('Y-m-d\TH:i:s\Z', $answer['at']) }}" data-show-local>{{ gmdate('H:i', $answer['at']) }} EVE</span>
+                                            </div>
+                                        @endforeach
+                                    @endif
+                                </td>
+                                <td class="text-right">
+                                    {{-- Form-up: the Send form, starting from what the member wrote. --}}
+                                    <a href="{{ route('discordpings.send', ['ping_request_id' => $memberRequest->id]) }}"
+                                       class="btn btn-sm btn-pings-primary"
+                                       title="Open the Send Broadcast form with this request filled in">
+                                        <i class="fas fa-paper-plane"></i> Form-up
+                                    </a>
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <div class="card card-dark">
         <div class="card-header">
             <h3 class="card-title">
@@ -93,17 +181,42 @@
                 </span>
             </div>
 
-            @if(! ($managerCoreInstalled ?? false) || ! ($structureManagerInstalled ?? false))
+            @if(! empty($gatedSources ?? []))
+                @php
+                    $gatedNames = array_map(fn ($plugin) => match ($plugin) {
+                        'structure-manager' => 'Structure Manager',
+                        'mining-manager'    => 'Mining Manager',
+                        default             => $plugin,
+                    }, $gatedSources);
+                @endphp
+                <div class="alert-pings-styled alert-pings-info">
+                    <i class="fas fa-user-shield"></i>
+                    This board honours the permissions set by <strong>{{ implode(', ', $gatedNames) }}</strong>,
+                    so you see the same ops here that you would there. A row carrying that requirement is
+                    marked with a lock.
+                </div>
+            @endif
+
+            @if (! ($managerCoreInstalled ?? false))
                 <div class="alert-pings-styled alert-pings-info">
                     <i class="fas fa-info-circle"></i>
-                    Install Manager Core and Structure Manager to populate this board. With both active,
-                    structure timers and fleet ops appear here as they are created.
+                    Install Manager Core to populate this board. With Structure Manager or Mining Manager
+                    installed too, structure timers and moon extractions appear here as they are created.
+                </div>
+            @elseif (! ($structureManagerInstalled ?? false) && ! ($miningManagerInstalled ?? false) && $events->isEmpty())
+                <div class="alert-pings-styled alert-pings-info">
+                    <i class="fas fa-info-circle"></i>
+                    Install Structure Manager or Mining Manager to fill this board. Structure timers come
+                    from one and moon extractions from the other.
                 </div>
             @elseif($events->isEmpty())
                 <div class="alert-pings-styled alert-pings-info">
                     <i class="fas fa-check-circle"></i>
                     No upcoming ops in the selected window. Once Structure Manager has a timer in range,
                     it will appear here automatically.
+                    <br>
+                    If you expect structure timers and never see any, check with your admin: Structure Manager
+                    can ask for its own View Structure Board permission to be held here too.
                 </div>
             @else
                 <div class="table-responsive">
@@ -153,6 +266,14 @@
                                 // Details link is whatever the source plugin published
                                 // as the per-event detail URL ($event->url). Label
                                 // mirrors the source badge for visual consistency.
+                                // When the publishing plugin's operator has asked for
+                                // its permissions to be honoured here, mark the chip,
+                                // so the board doesn't quietly behave one way on this
+                                // install and another way on the next.
+                                $sourceGated = $event->requiredPermissions() !== [];
+                                if ($sourceGated) {
+                                    $sourceMeta['title'] .= ' (its own permissions apply)';
+                                }
                                 $detailsHref = $event->url;
                                 $detailsTitle = match ($event->source_plugin) {
                                     'structure-manager' => 'Open this op in Structure Manager',
@@ -183,6 +304,7 @@
                                           style="font-size: 0.7rem; background-color: {{ $sourceMeta['bg'] }}; color: {{ $sourceMeta['fg'] }};"
                                           title="{{ $sourceMeta['title'] }}">
                                         {{ $sourceMeta['label'] }}
+                                        @if($sourceGated)<i class="fas fa-lock" style="font-size: 0.85em;"></i>@endif
                                     </span>
                                 </td>
                                 <td>
@@ -273,6 +395,49 @@ $(document).ready(function() {
         });
     }
 
+    if ($('#requestsTable').length) {
+        $('#requestsTable').DataTable({
+            pageLength: 10,
+            lengthMenu: [10, 25, 50, 100],
+            order: [[0, 'desc']],
+            columnDefs: [
+                { orderable: false, targets: [3, 4, 5] }
+            ],
+            language: {
+                search: '_INPUT_',
+                searchPlaceholder: 'Filter requests...',
+                lengthMenu: 'Show _MENU_ requests',
+                emptyTable: @json('No member requests in the last ' . $requestHours . ' hours.')
+            },
+            // Only the rows on the page are in the document, so each page is brought up to date as it draws.
+            drawCallback: function () {
+                if (window.EveTime) {
+                    window.EveTime.convert(this.api().table().node());
+                }
+                updateAgo();
+            }
+        });
+    }
+
+    function updateAgo() {
+        var now = Date.now();
+        $('.ops-ago').each(function () {
+            var sent = Date.parse($(this).data('sent-at'));
+            if (isNaN(sent)) {
+                $(this).text('');
+                return;
+            }
+            var minutes = Math.max(0, Math.floor((now - sent) / 60000));
+            if (minutes < 1) {
+                $(this).text('just now');
+            } else if (minutes < 60) {
+                $(this).text(minutes + 'm ago');
+            } else {
+                $(this).text(Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm ago');
+            }
+        });
+    }
+
     // Live countdown updates every 30 seconds.
     function updateCountdowns() {
         var now = Date.now();
@@ -323,6 +488,7 @@ $(document).ready(function() {
     }
     updateCountdowns();
     setInterval(updateCountdowns, 30 * 1000);
+    setInterval(updateAgo, 30 * 1000);
 });
 </script>
 @endpush

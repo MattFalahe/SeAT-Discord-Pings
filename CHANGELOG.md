@@ -5,6 +5,144 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ---
 
+## 🙋 Version 2.0.2 — *December 2026*
+
+**Call for Help.** Line members get their own way into the plugin. You set up buttons in Settings ("Help, I'm tackled", "I want a mining fleet"), each with a webhook and a role to ping, and anyone holding the new **Line Member** permission presses one from the new **Ping Requests** page. The message reaches Discord with the sender's SeAT main character and corporation, plus their Discord name when seat-connector is installed and the account is linked, because the character in trouble can be any alt. FCs answer a request from a link in its Discord message, and everyone can see who did.
+
+**Backwards compatible.** Three new tables, a column on one of them, a switch on the webhooks table and one new permission. Nothing that exists is changed or rewritten, no role loses anything, and nobody gets the page until you hand out the permission. No button posts anywhere until you give it a webhook and switch it on. The Send form starts empty, as before, until you switch on its defaults. No webhook gets Plugin Health reports until you tick it. @everyone and @here stay allowed until you switch one off.
+
+### 🎉 New Features
+
+**🙋 Ping Requests**
+- New **Ping Requests** sidebar page for anyone with `discordpings.view` and `discordpings.line_member`
+- Two kinds of button. **Emergency** buttons are red and post the moment they're pressed: no confirm box, no cooldown and no limit from the plugin, since every second counts. **Request** buttons show what will be posted first, then rest for a per-member cooldown you set on each button
+- **Section names (format)** is a list with one row per section: what it asks, its box (text, system and spot, my characters, ship, yes / no, long text, or a fixed line that goes out as written) and when it's filled in, on a saved form or after the press. Start from Tackled, Mining fleet or PvP fleet, or paste your alliance's format into any section name and each line becomes a row with its box already picked. A box left empty is dropped from the message
+- **Saved forms** per button and per member (20 at most), so one press can carry the ship, the system and the cyno
+- An emergency can ask a few things **after the press**, like whether panic is running, an inhibitor is up or what's on grid. The press still posts at once. The questions then show under **Active requests** at the top of the page, and each answer edits that same Discord message without pinging the role again. A request button asks them in its confirm box, and no saved form keeps them
+- **Active requests** stay through a reload and show in another tab, for 10 minutes after the press or until the member presses **Close**. Having one open never holds up the next press, which gets its own entry
+- **Send now, fill in after** posts an emergency with no saved form at once and leaves every section to fill in under Active requests
+- On Discord each section name is bold, with a line between sections. While an emergency can still change, a **Live updates** line says so and counts down to when it closes in each reader's own time. It also says when the sender last added to it and how long ago that was, and when they closed it early
+- Boxes **suggest as you type**. A system and spot box offers systems after three letters, then the moons, planets, structures, stations and gates in the one you pick. A my characters box offers the member's own characters, and a ship box offers every published ship in SeAT's static data. Anything typed by hand stays as typed. It all comes from SeAT's database. Structures are limited to the member's own corporations and alliances, and a moon names its structure when SeAT holds a moon extraction for it
+- A button can be limited to one or more Broadcast permissions, where holding any one is enough, and to a corporation or an alliance. SeAT roles and squads still decide who holds those permissions
+- **Role to ping** can be typed, or picked from every role the Discord Roles tab and seat-connector know about, with a badge saying where each one came from, a search box and a filter to narrow the list to one source
+- An optional line on the button tells members who it notifies, such as Cap Umbrella or Designated SIG. It's never posted
+- Only the role set on the button can be pinged, whatever a member types, and member text can't hide a link behind other words
+- A press waits for Discord's answer, so "Sent to Discord" means it got there. If it didn't, the member is told and the cooldown is handed back
+- Requests are not broadcasts: they don't publish `pings.broadcast.sent`, so HR Manager won't take a member asking for help for an active FC
+- The bottom of the page lists what the member sent in the last 7 days, 10 to a page, or 25, 50 or 100 if they pick
+- **Settings > Ping Requests** is the new tab for all of this. **Load examples** adds four buttons to start from, switched off and with no webhook. Buttons can be deleted one at a time, ticked and deleted together with **Delete selected**, or all at once with **Delete all**, and the forms members saved for them go too
+
+**🔐 Line Member permission**
+- `discordpings.line_member` is the permission for the member side of the plugin. `discordpings.view` is still the menu and Help & Documentation, and its description now says so
+
+**🎯 FC Opportunities**
+- Requests that reached Discord show on FC Opportunities for 24 hours, in a table of their own above the board, newest first and 10 to a page. Each row says what kind of request it is, who sent it and what they wrote
+- An FC sees the requests made with buttons open to their corporation or alliance, or to everyone. Admins see them all
+- **Form-up** on a request opens the Send form starting from it: the button, who asked and what they wrote
+- FC Opportunities shows in the menu whenever Manager Core is installed. It used to need Structure Manager too, so an install with only Mining Manager, or one using it for requests alone, never saw it
+
+**🤝 Answering a request**
+- Each request's Discord message has a **Form up in SeAT** link for FCs. It opens the Send form filled in from the request, the same as Form-up, and only for an FC who could see the request on FC Opportunities
+- A request counts as answered once a broadcast sent from it goes out, whether the FC came from the link or from Form-up, and whether it was sent now or scheduled. Opening the form isn't answering
+- The request's Discord message then gets an **Answered by** line naming each FC and when. It's an edit, so nobody is pinged again, and an emergency still being added to keeps it
+- FC Opportunities has an **Answered by** column, and History shows who answered a request and which request a broadcast answered
+- The member sees a **Handled by** badge on their request, in their list and under Active requests, without reloading the page
+- Each button can set what an answer starts from under **When an FC answers**: webhook, broadcast type, mention, Discord channel, colour, PAP type and comms. Where to form up and what to fly stay the FC's call
+
+**📝 Broadcast form**
+- **Settings > Send Form** picks how Send and Schedule start: empty, or filled in with defaults for every box except the message. The FC name can start as the sender's SeAT main. The message only starts filled in when answering a request
+- The message box is about four times taller on every form
+- A formatting bar above it adds bold, italic, underline, strikethrough, spoilers, code, quotes, lists and links. **Discord time** turns an EVE or local time into a Discord timestamp in any of its styles, which everyone reads in their own time zone
+- FC Name suggests your own characters, Formup Location suggests systems and then the stations, structures and other spots in them, and Comms and Doctrine suggest what you've typed in your own broadcasts before
+- Send, Schedule and the template pages share one set of boxes, so each has every field the others do
+- Preview shows the formatting and Discord timestamps the way Discord will
+
+**📣 Pinging members**
+- A **Custom** mention pings members. Type @ and their SeAT main, server nickname or Discord name, or paste their Discord user ID, and several can go in one box
+- A nickname copied off the server works with the `[TICKER]` seat-connector puts in front of the main, and so does a name override an admin set in seat-connector
+- Names are looked up among the accounts seat-connector has linked, as the broadcast goes out, so a scheduled one finds whoever is linked by then. A name nobody has, or one that more than one linked account goes by, goes out as typed rather than pinging the wrong person
+- **Pick from Discord** beside the box lists every linked member by SeAT main and Discord name, and by name override where an admin set one, with a search box, and adds the one you pick. Alts aren't listed, so the list doesn't tell FCs who flies what
+- A line under the box says who it will ping and which names it can't find
+- A pasted ID that belongs to a role on the Discord Roles tab, or one seat-connector knows, pings the role
+- The box takes 300 characters instead of 100, room for about a dozen members
+- Without seat-connector a pasted user ID still pings, and the box says so
+
+**🔕 Switching off @everyone and @here**
+- Settings > Send Form has a switch for each, **Allow @everyone** and **Allow @here**. Both are on until you change them
+- Switched off, Send, Schedule and the template pages stop offering it and refuse it typed into Custom Mention. A template that used it opens with No Mention, and a line under Mentions says what's off
+- A broadcast scheduled before the switch went off still goes out on time, without that ping. Discord is also told to ping only members and roles in it, so no other spelling gets through
+- Ping request buttons could never ping either one, and still can't
+
+**🩺 Plugin Health reports**
+- A new switch on each webhook, **Receive Plugin Health reports**, for an admin channel. Nothing is ticked on install
+- Once a day the plugin checks for what will not work the next time somebody uses it: a switched-on ping request button whose webhook is deleted or switched off, one limited to a permission that no longer exists, one no member can see, and an active webhook Discord says it no longer knows. Asking Discord about a webhook posts nothing
+- A report goes out when that list changes, again weekly while anything is still on it, and once as an all-clear when everything is fixed. It never repeats daily, and nothing on it can be muted or dismissed
+- The Routing Map in Settings lists the webhooks that take it, and `discordpings:plugin-health --show` prints what it would say
+
+**📜 History**
+- Requests show on the History page with a **Request** badge, or a red **Emergency** one, and an All / Broadcasts / Ping requests filter. They can't be resent
+- They stay off the Calendar and out of an FC's recent pings
+
+**🩺 Diagnostics**
+- Master Test checks the two new tables and warns about a switched-on button with no active webhook, an emergency button that pings nobody, a button limited to a permission that no longer exists, or a button nobody can see because nobody holds Line Member together with what it asks for. It also says whether seat-connector was found, which plugins' own permissions are being honoured on FC Opportunities, with how many stored ops carry one, and how many webhooks take Plugin Health reports and when the last one went out
+
+**🔐 Structure Manager's permissions on FC Opportunities**
+- FC Opportunities has always honoured the corporation and role scope on each timer, but it gates the page with `discordpings.send` alone, so an FC without Structure Manager's own **View Structure Board** permission could still read its timers
+- Structure Manager 2.0.5 adds a switch for its admin, "Require Structure Manager permissions in other plugins". With it on, each timer arrives carrying what a viewer must hold, and this board honours it. **Form-up** and **Schedule** honour it too, including when they are reached by a link carrying an op's id, so neither opens an op the board would not have shown
+- A row carrying that requirement is marked with a lock, and a line above the board names whose permissions apply. A row the viewer may not see is simply absent: no count and no placeholder, because "4 timers hidden" is itself the thing being kept back
+- Being an admin of this plugin is not a way past it. A SeAT superuser still sees everything, as SeAT intends
+- Nothing changes unless that switch is on, and it is off by default. No new table and no new column either: the requirement rides in the event each plugin already sends, so an install that upgrades and does nothing else behaves exactly as before
+- Mining Manager's extractions are untouched, and the same rule applies to any plugin that starts declaring one
+
+### 🐛 Bug Fixes
+
+- Quick Links on the Help page now only offer what you can open. Someone holding View alone used to get links that ended in a 403
+- The What's New box on the Help page can be read on a light SeAT theme. Its text used to fade into the background
+- The plugin's tables have proper page buttons and search boxes. A Bootstrap script they load was never shipped with the plugin, so each of those pages got a 404 and the page numbers ran together as plain text
+- **Schedule** on the Send form left the webhook behind, and a role or custom mention it carried over stayed hidden on the schedule page. It now carries every field
+- Templates kept no webhook, custom mention or Discord channel, and one saved from the Send form lost its role. They now keep every field
+- **Schedule** accepted an op the board would never have shown the FC. The op id the form carries was only checked for existing, so a hand-edited one was stored against the broadcast and that op's details went out to subscribers on the event bus. It is now checked against what the FC can see, the same as a member's request already was
+- The calendar's event window can be read on SeAT's default light skin. Its time, message, FC name and the other details were near-white on a white window. It now takes its text colour from the skin, so it reads on every skin SeAT ships
+- A member typed as @name in a **Custom** mention posted as plain text and pinged nobody, because Discord only pings a member written as their ID, and the box suggested typing @username. Names now ping when seat-connector has linked the account, and a pasted user ID pings with or without it
+- A field a form refused never said why. Send, sending to multiple webhooks, Schedule, Templates, Save as Template, the webhook forms and the Add windows in Settings answered with a general "Failed to…", dropped what had been typed, and wrote the refusal to the log as an error. They now say which field and why, keep what was typed, and log nothing
+- A broadcast or alert that Discord refused, or that timed out, wrote the webhook's full address into the log, its History row and the webhook test's answer, and the token in that address is all anyone needs to post as the webhook. It's now cut out of all of them, and History and Diagnostics show errors saved before the update without it
+- The calendar's event window put the FC name, form-up, PAP type, comms, doctrine and webhook name into the page as HTML, so markup typed into a broadcast ran for whoever opened the event, admins included. They now show exactly as typed
+- **Edit** in the calendar's event window led to a page that doesn't exist. It now opens the scheduled broadcast's edit form
+- Text typed into the plugin's forms was hard to read on SeAT's jet skin, pale grey on a grey box. The boxes now take the same dark colours as the cards they sit on, so on the default skin and jet they're dark instead of white or grey
+
+### 📖 Documentation
+
+- **Mining extraction windows.** Mining Manager now gives each chunk the mining window its refinery's moon drilling rigs allow: 48 hours, or 72 / 96 hours with a Moon Drilling Stability or Proficiency rig. FC Opportunities already takes each extraction's deadline from Mining Manager's `window_closes_at`, so a rigged moon shows its longer window with no change here. Help and the README no longer say a flat 48h
+- Help & Documentation has a Ping Requests section, a Live Updates box under Key Features and a Line Member recipe, and its NEW badges now mark what 2.0.2 adds. The permission list now uses the name SeAT shows for View
+- Help covers answering a request, the Send Form tab, the formatting bar and Discord time, the suggestions, and Structure Manager's permissions on FC Opportunities. Neither Help nor the README says FC Opportunities needs Structure Manager any more
+- Help says how to ping a member, and its troubleshooting covers a typed name that doesn't ping. It used to say only that Custom took free text. It also covers the @everyone and @here switches
+- **Plugins & Ecosystem** in Help: every plugin SeAT Broadcast works with, crucial and optional, and whether this server has it. Key Features gives each feature that needs another plugin a box of its own, marked red while Manager Core is missing and yellow while only an optional plugin is
+- Help and Settings no longer say structure timers show on the Calendar. They've been on FC Opportunities since 2.0.0, where **Form-up** sends a broadcast straight away and **Schedule** plans one for later
+
+### 🧪 Under the hood
+
+- A test suite and GitHub checks now run on every push, along with the checks every plugin in the suite shares
+- The schedule seeder loads and is registered, so a later change to a schedule can reach installs through it. The two schedules already in place stay as they are, and the daily Plugin Health check is added beside them
+- The button checks Diagnostics runs and the ones Plugin Health reports come from one place, so the two can't disagree
+- Every queued job says how many tries it gets and how long it waits between them. The history cleanup now gets three
+- The Add Role, Add Channel, Add Staging and Add PAP Type windows in Settings, and the calendar's event window, move to the page body before they open, like the newer ones, so SeAT's layout can't leave them under their own backdrop
+- SeAT Broadcast announces itself to Manager Core. With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if SeAT Broadcast stops loading or a link to it breaks. With an older Manager Core nothing is sent
+
+### 📦 Upgrade
+
+Migrations run on restart. Then give **Line Member** to the role your members hold and add your buttons in Settings > Ping Requests. If you'd like the Send form to start filled in, or to stop broadcasts pinging @everyone or @here, set that up in Settings > Send Form. To be told when a button or webhook stops working, tick **Receive Plugin Health reports** on a webhook in your admin channel.
+
+```
+docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-compose.traefik.yml down
+docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-compose.traefik.yml up -d
+```
+
+### ⚠️ Breaking Changes
+
+None. v2.0.1 installs upgrade cleanly with all settings, webhooks, scheduled pings, broadcast history, templates and tactical events preserved.
+
+---
+
 ## 🩹 Version 2.0.1 — *June 2026*
 
 Patch release. One blocker bug fix on top of v2.0.0. No migrations, no schema changes, no new features. Fully backwards-compatible.

@@ -3,9 +3,14 @@
 namespace DiscordPings\Helpers;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\RequestException;
 use DiscordPings\Models\PingHistory;
 use DiscordPings\Services\BroadcastEventPublisher;
+use DiscordPings\Services\MassMentions;
+use DiscordPings\Services\MemberMentions;
+use DiscordPings\Services\PingRequests\ErrorText;
+use DiscordPings\Services\PingRequests\RequestAnswers;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
@@ -56,13 +61,18 @@ class DiscordHelper
             // like HR Manager can track active FC broadcast activity.
             $this->publishBroadcastSentEvent($webhook, $user, $data, $history);
 
+            // Sent from Form-up on a member's request, now or on a schedule.
+            RequestAnswers::afterBroadcast($data, $user, $history);
+
             return ['success' => true, 'status' => 'sent', 'history_id' => $history->id];
 
         } catch (RequestException $e) {
+            $error = ErrorText::safe($e->getMessage());
+
             Log::error('Discord ping send error', [
                 'webhook_id' => $webhook->id,
                 'user_id' => $user->id,
-                'error' => $e->getMessage()
+                'error' => $error
             ]);
 
             // Log failure
@@ -73,11 +83,24 @@ class DiscordHelper
                 'message' => $data['message'],
                 'fields' => $this->extractFields($data),
                 'status' => 'failed',
-                'error_message' => $e->getMessage(),
+                'error_message' => $error,
             ]);
 
-            return ['success' => false, 'status' => 'failed', 'error' => $e->getMessage()];
+            return ['success' => false, 'status' => 'failed', 'error' => $error];
+        } catch (GuzzleException $e) {
+            throw self::withoutAddress($e);
         }
+    }
+
+    /**
+     * A timeout or refused connection is not a RequestException, so it leaves
+     * the senders as it did before, but its message ends with the webhook
+     * address. The original is not chained on: the queue's failure log and
+     * failed_jobs print every previous exception in full.
+     */
+    private static function withoutAddress(GuzzleException $e): \RuntimeException
+    {
+        return new \RuntimeException(ErrorText::safe($e->getMessage()), (int) $e->getCode());
     }
 
     /**
@@ -98,7 +121,7 @@ class DiscordHelper
                     break;
                 case 'role':
                 case 'custom':
-                    $payload['content'] = $data['custom_mention'] ?? '';
+                    $payload['content'] = MemberMentions::forDiscord($data['custom_mention'] ?? '');
                     break;
             }
         }
@@ -204,8 +227,10 @@ class DiscordHelper
 
         // Add username and avatar
         $payload['username'] = config('discordpings.app_name', 'SeAT Broadcast');
-        
-        return $payload;
+
+        // The forms already refuse a switched-off @everyone or @here. This catches a
+        // broadcast scheduled before it went off: it still goes out, without the ping.
+        return MassMentions::apply($payload, MassMentions::off());
     }
 
     /**
@@ -431,10 +456,12 @@ class DiscordHelper
             return ['success' => true];
 
         } catch (RequestException $e) {
+            $error = ErrorText::safe($e->getMessage());
+
             Log::error('Discord structure alert send error', [
                 'webhook_id'        => $webhook->id,
                 'tactical_event_id' => $event->id,
-                'error'             => $e->getMessage(),
+                'error'             => $error,
             ]);
 
             PingHistory::create([
@@ -444,10 +471,12 @@ class DiscordHelper
                 'message'       => $data['message'],
                 'fields'        => $this->structureAlertFields($event, $stage),
                 'status'        => 'failed',
-                'error_message' => $e->getMessage(),
+                'error_message' => $error,
             ]);
 
-            return ['success' => false, 'error' => $e->getMessage()];
+            return ['success' => false, 'error' => $error];
+        } catch (GuzzleException $e) {
+            throw self::withoutAddress($e);
         }
     }
 
@@ -592,10 +621,12 @@ class DiscordHelper
             return ['success' => true];
 
         } catch (RequestException $e) {
+            $error = ErrorText::safe($e->getMessage());
+
             Log::error('Discord mining alert send error', [
                 'webhook_id'        => $webhook->id,
                 'tactical_event_id' => $event->id,
-                'error'             => $e->getMessage(),
+                'error'             => $error,
             ]);
 
             PingHistory::create([
@@ -605,10 +636,12 @@ class DiscordHelper
                 'message'       => $data['message'],
                 'fields'        => $this->miningAlertFields($event),
                 'status'        => 'failed',
-                'error_message' => $e->getMessage(),
+                'error_message' => $error,
             ]);
 
-            return ['success' => false, 'error' => $e->getMessage()];
+            return ['success' => false, 'error' => $error];
+        } catch (GuzzleException $e) {
+            throw self::withoutAddress($e);
         }
     }
 

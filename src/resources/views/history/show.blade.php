@@ -4,7 +4,7 @@
 @section('page_header', 'Ping Details')
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=6">
 <script src="{{ asset('vendor/discordpings/js/eve-time.js') }}?v=1" defer></script>
 @endpush
 
@@ -46,6 +46,10 @@
                 <dd class="col-sm-9">
                     @if($history->status === 'sent')
                         <span class="badge badge-success">Sent Successfully</span>
+                    @elseif($history->status === 'blocked')
+                        <span class="badge badge-secondary">Held by cooldown</span>
+                    @elseif($history->status === 'rate_limited')
+                        <span class="badge badge-warning">Rate limited</span>
                     @else
                         <span class="badge badge-danger">Failed</span>
                     @endif
@@ -54,7 +58,7 @@
                 @if($history->error_message)
                     <dt class="col-sm-3">Error</dt>
                     <dd class="col-sm-9">
-                        <code>{{ $history->error_message }}</code>
+                        <code>{{ $history->errorText() }}</code>
                     </dd>
                 @endif
 
@@ -65,11 +69,46 @@
                     </div>
                 </dd>
 
-                @if($history->fields && count($history->fields) > 0)
+                @if ($history->isMemberRequest())
+                    <dt class="col-sm-3">Answered by</dt>
+                    <dd class="col-sm-9">
+                        @if ($answers === null)
+                            <span class="text-muted">Couldn't check</span>
+                        @else
+                            @forelse ($answers as $answer)
+                                <div>
+                                    <i class="fas fa-user-check text-success"></i>
+                                    <strong>{{ $answer['name'] }}</strong>,
+                                    <span class="eve-time" data-eve-time="{{ gmdate('Y-m-d\TH:i:s\Z', $answer['at']) }}" data-show-local>{{ gmdate('Y-m-d H:i', $answer['at']) }} EVE</span>
+                                    @if ($answer['broadcast_id'] && auth()->user()->can('discordpings.view_all_history'))
+                                        <a href="{{ route('discordpings.history.show', $answer['broadcast_id']) }}">their broadcast</a>
+                                    @endif
+                                </div>
+                            @empty
+                                <span class="text-muted">Nobody yet</span>
+                            @endforelse
+                        @endif
+                    </dd>
+                @elseif (! empty($answeredRequest))
+                    <dt class="col-sm-3">Answered</dt>
+                    <dd class="col-sm-9">
+                        {{ $answeredRequest->fields['button'] ?? 'A ping request' }} from
+                        {{ $answeredRequest->fields['main'] ?? $answeredRequest->user_name }}
+                        @if (auth()->user()->can('discordpings.view_all_history'))
+                            (<a href="{{ route('discordpings.history.show', $answeredRequest->id) }}">the request</a>)
+                        @endif
+                    </dd>
+                @endif
+
+                {{-- ref only ties a request to the link in its Discord message. --}}
+                @php
+                    $shownFields = collect($history->fields ?? [])->except(['ref']);
+                @endphp
+                @if ($shownFields->isNotEmpty())
                     <dt class="col-sm-3">Fields</dt>
                     <dd class="col-sm-9">
                         <table class="table table-sm">
-                            @foreach($history->fields as $key => $value)
+                            @foreach ($shownFields as $key => $value)
                                 <tr>
                                     <th>{{ ucwords(str_replace('_', ' ', $key)) }}</th>
                                     <td>{{ $value }}</td>
@@ -81,8 +120,8 @@
             </dl>
         </div>
         <div class="card-footer">
-            @if($history->webhook && $history->webhook->is_active)
-                <form method="POST" action="{{ route('discordpings.history.resend', $history->id) }}" 
+            @if($history->webhook && $history->webhook->is_active && ! $history->isMemberRequest())
+                <form method="POST" action="{{ route('discordpings.history.resend', $history->id) }}"
                       style="display: inline;">
                     @csrf
                     <button type="submit" class="btn btn-warning">

@@ -4,11 +4,11 @@
 @section('page_header', 'SeAT Broadcast — Diagnostic')
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=6">
 <style>
     /* Diagnostic chrome — scoped to .discord-pings-wrapper.diagnostic-page so
-       it cannot leak into other plugin views. Mirrors the canonical primitives
-       from feedback_plugin_diagnostic_standard.md (Structure Manager reference).
+       it cannot leak into other plugin views. Same primitives as Structure
+       Manager's diagnostic page.
     */
 
     .discord-pings-wrapper.diagnostic-page .diag-tabs {
@@ -419,7 +419,7 @@
                                                 <td>#{{ $h->id }}</td>
                                                 <td>{{ $h->created_at }}</td>
                                                 <td><span class="diag-badge {{ $h->status === 'sent' ? 'ok' : ($h->status === 'failed' ? 'error' : 'warn') }}">{{ $h->status }}</span></td>
-                                                <td>{{ $h->error_message ?: '—' }}</td>
+                                                <td>{{ $h->errorText() ?: '—' }}</td>
                                             </tr>
                                         @endforeach
                                         </tbody>

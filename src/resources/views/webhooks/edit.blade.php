@@ -4,7 +4,7 @@
 @section('page_header', 'Edit Discord Webhook')
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=6">
 @endpush
 
 @section('left')
@@ -100,6 +100,22 @@
                         When enabled, this webhook receives a single pre-expiry alert (T-2h to the
                         end of the fleet-able window) for each moon extraction. Requires Manager
                         Core and Mining Manager v2.0.1+ to be installed.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" class="custom-control-input" id="receives_plugin_health"
+                               name="receives_plugin_health" value="1"
+                               {{ old('receives_plugin_health', $webhook->receives_plugin_health ?? false) ? 'checked' : '' }}>
+                        <label class="custom-control-label" for="receives_plugin_health">
+                            Receive Plugin Health reports
+                        </label>
+                    </div>
+                    <small class="text-muted">
+                        For an admin channel. This webhook is told when a ping request button or a
+                        webhook stops working, again weekly while it stays that way, and once when
+                        everything is fixed. Works without any other plugin.
                     </small>
                 </div>
 

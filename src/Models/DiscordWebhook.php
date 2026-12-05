@@ -11,7 +11,7 @@ class DiscordWebhook extends Model
 
     protected $fillable = [
         'name', 'webhook_url', 'channel_type', 'embed_color',
-        'is_active', 'receives_structure_alerts', 'receives_mining_alerts',
+        'is_active', 'receives_structure_alerts', 'receives_mining_alerts', 'receives_plugin_health',
         'corporation_id', 'created_by'
     ];
 
@@ -19,6 +19,7 @@ class DiscordWebhook extends Model
         'is_active' => 'boolean',
         'receives_structure_alerts' => 'boolean',
         'receives_mining_alerts' => 'boolean',
+        'receives_plugin_health' => 'boolean',
         'webhook_url' => 'encrypted',
     ];
 

@@ -4,6 +4,7 @@ namespace DiscordPings\Http\Controllers;
 use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use DiscordPings\Models\ScheduledPing;
 use DiscordPings\Models\DiscordWebhook;
 use DiscordPings\Models\DiscordRole;
@@ -15,6 +16,10 @@ use DiscordPings\Models\TacticalEvent;
 use DiscordPings\Models\PluginSetting;
 use DiscordPings\Helpers\DiscordHelper;
 use DiscordPings\Services\BroadcastEventPublisher;
+use DiscordPings\Services\BroadcastForm;
+use DiscordPings\Services\MemberMentions;
+use DiscordPings\Services\DiscordUserResolver;
+use DiscordPings\Services\PingRequests\RequestBoard;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -61,23 +66,42 @@ class ScheduledController extends Controller
             // blade calls ->count() on it which crashes on bare arrays
             $doctrines = collect(DiscordHelper::listFittingDoctrines());
 
+            $user = auth()->user();
+
+            // Empty, or what Settings fills in, the same as Send.
+            $prefill = BroadcastForm::forForm(DiscordUserResolver::mainCharacterName($user));
+
             // FC Opportunities: when arriving from a tactical event (Calendar
             // modal or FC Opportunities board), pre-fill the form with the
             // op's structure/system/time so the FC just reviews and submits.
             $tacticalEvent = null;
-            $prefill = [];
             $tacticalEventId = null;
             $rawTacticalEventId = $request->input('tactical_event_id');
             if ($rawTacticalEventId) {
-                $tacticalEvent = TacticalEvent::visibleTo(auth()->user())
+                $tacticalEvent = TacticalEvent::visibleTo($user)
                     ->find((int) $rawTacticalEventId);
+
+                // The publishing plugin's permissions apply to a row reached
+                // by id just as they do on the board, or an FC could schedule
+                // off an op the board never showed them.
+                if ($tacticalEvent && ! $tacticalEvent->passesPublisherGate($user)) {
+                    $tacticalEvent = null;
+                }
+
                 if ($tacticalEvent && $tacticalEvent->eve_time) {
                     // 'schedule' mode: includes scheduled_at = eve_time minus
                     // the configured form-up offset, fleet embed type.
-                    $prefill = $tacticalEvent->buildBroadcastPrefill('schedule');
+                    $prefill = BroadcastForm::layer($prefill, $tacticalEvent->buildBroadcastPrefill('schedule'));
                     $tacticalEventId = $tacticalEvent->id;
                 }
             }
+
+            // Send's Schedule button, when the form there was answering a member's request.
+            $pingRequest = $request->filled('answers_request')
+                ? RequestBoard::find($user, $request->input('answers_request'))
+                : null;
+
+            $suggestions = BroadcastForm::suggestions($user);
 
             return view('discordpings::scheduled.create', compact(
                 'webhooks',
@@ -89,7 +113,9 @@ class ScheduledController extends Controller
                 'hasFittingPlugin',
                 'prefill',
                 'tacticalEvent',
-                'tacticalEventId'
+                'tacticalEventId',
+                'pingRequest',
+                'suggestions'
             ));
 
         } catch (\Exception $e) {
@@ -121,10 +147,11 @@ class ScheduledController extends Controller
                 'mention_type' => 'nullable|string|in:none,everyone,here,role,custom',
                 'role_mention' => 'nullable|exists:discord_roles,id',
                 'channel_link' => 'nullable|exists:discord_channels,id',
-                'custom_mention' => 'nullable|string|max:100',
+                'custom_mention' => 'nullable|string|max:' . MemberMentions::MAX_LENGTH,
                 'embed_color' => 'nullable|string|regex:/^#[0-9A-Fa-f]{6}$/',
+                'answers_request' => 'nullable|integer',
             ]);
-            
+
             // Handle the UTC time from JavaScript
             $scheduledAtUtc = $request->input('scheduled_at_utc');
             $repeatUntilUtc = $request->input('repeat_until_utc');
@@ -226,12 +253,32 @@ class ScheduledController extends Controller
                     $fields[$key] = $validated[$key];
                 }
             }
-            
+
+            // Checked again rather than trusted from the form. It counts as
+            // answered when the broadcast goes out, not now.
+            if (! empty($validated['answers_request']) && RequestBoard::find(auth()->user(), $validated['answers_request'])) {
+                $fields['answers_request'] = (int) $validated['answers_request'];
+            }
+
+            // Checked again rather than trusted from the form, the same as a
+            // request above. An op the board would not have shown this FC is
+            // not one they may hang a broadcast on, and the formup event
+            // published below carries the op's details to subscribers.
+            $tacticalEventId = null;
+            if (! empty($validated['tactical_event_id'])) {
+                $linked = TacticalEvent::visibleTo(auth()->user())
+                    ->find((int) $validated['tactical_event_id']);
+
+                if ($linked && $linked->passesPublisherGate(auth()->user())) {
+                    $tacticalEventId = (int) $linked->id;
+                }
+            }
+
             // Create scheduled ping - times are already in Carbon format
             $scheduled = ScheduledPing::create([
                 'webhook_id' => $validated['webhook_id'],
                 'user_id' => auth()->id(),
-                'tactical_event_id' => $validated['tactical_event_id'] ?? null,
+                'tactical_event_id' => $tacticalEventId,
                 'message' => $validated['message'],
                 'fields' => $fields,
                 'scheduled_at' => $scheduledAt,  // Already a Carbon instance in UTC
@@ -243,7 +290,7 @@ class ScheduledController extends Controller
             // If this scheduled ping is correlated with a tactical event, publish
             // a pings.formup.scheduled event so HR Manager (or any subscriber)
             // can credit the FC for coordinating around a timer/op.
-            if (! empty($validated['tactical_event_id'])) {
+            if ($tacticalEventId !== null) {
                 $this->publishFormupScheduledEvent($scheduled, $webhook, $scheduledAt);
             }
 
@@ -254,6 +301,8 @@ class ScheduledController extends Controller
                     $scheduledAt->format('Y-m-d H:i:s')
                 ));
                 
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Discord Pings scheduled store error: ' . $e->getMessage() . ' Trace: ' . $e->getTraceAsString());
             return redirect()->back()
@@ -282,6 +331,11 @@ class ScheduledController extends Controller
 
             $hasFittingPlugin = (bool) DiscordHelper::detectFittingDoctrineClass();
             $doctrines = collect(DiscordHelper::listFittingDoctrines());
+            $suggestions = BroadcastForm::suggestions(auth()->user());
+
+            $answering = ! empty($ping->fields['answers_request'])
+                ? PingHistory::find((int) $ping->fields['answers_request'])
+                : null;
 
             // If a specific occurrence time was passed from the calendar, use it to pre-fill
             $fromTime = request('from');
@@ -292,7 +346,8 @@ class ScheduledController extends Controller
             }
 
             return view('discordpings::scheduled.edit', compact(
-                'ping', 'webhooks', 'roles', 'channels', 'stagings', 'papTypes', 'hasFittingPlugin', 'doctrines'
+                'ping', 'webhooks', 'roles', 'channels', 'stagings', 'papTypes', 'hasFittingPlugin', 'doctrines',
+                'suggestions', 'answering'
             ));
         } catch (\Exception $e) {
             Log::error('Discord Pings scheduled edit error: ' . $e->getMessage());
@@ -323,7 +378,7 @@ class ScheduledController extends Controller
                 'mention_type'     => 'nullable|string|in:none,everyone,here,role,custom',
                 'role_mention'     => 'nullable|exists:discord_roles,id',
                 'channel_link'     => 'nullable|exists:discord_channels,id',
-                'custom_mention'   => 'nullable|string|max:100',
+                'custom_mention'   => 'nullable|string|max:' . MemberMentions::MAX_LENGTH,
                 'embed_color'      => 'nullable|string|regex:/^#[0-9A-Fa-f]{6}$/',
             ]);
 
@@ -391,6 +446,11 @@ class ScheduledController extends Controller
                 }
             }
 
+            // The form never carries it, so an edit keeps the request it answers.
+            if (! empty($ping->fields['answers_request'])) {
+                $fields['answers_request'] = (int) $ping->fields['answers_request'];
+            }
+
             $ping->update([
                 'webhook_id'      => $validated['webhook_id'],
                 'message'         => $validated['message'],
@@ -404,6 +464,8 @@ class ScheduledController extends Controller
             return redirect()->route('discordpings.scheduled.calendar')
                 ->with('success', sprintf('Broadcast updated and rescheduled for %s EVE!', $scheduledAt->format('Y-m-d H:i')));
 
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Discord Pings scheduled update error: ' . $e->getMessage());
             return redirect()->back()->withInput()->with('error', 'Failed to update scheduled broadcast. Error: ' . $e->getMessage());
@@ -549,6 +611,7 @@ class ScheduledController extends Controller
 
             if ($canSeeOwnHistory || $canSeeAllHistory) {
                 $historyQuery = PingHistory::with(['webhook', 'user'])
+                    ->broadcasts()
                     ->where('status', 'sent')
                     ->whereBetween('created_at', [$start, $end]);
 

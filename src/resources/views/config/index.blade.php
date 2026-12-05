@@ -5,7 +5,7 @@
 
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/discordpings/css/vendor/dataTables.bootstrap4.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=6">
 <style>
     /* Page-specific only — chrome lives in canonical CSS */
     .color-badge {
@@ -50,6 +50,16 @@
                 <li class="nav-item">
                     <a class="nav-link" data-toggle="tab" href="#pap-types-tab">
                         <i class="fas fa-tag"></i> PAP Types
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-toggle="tab" href="#send-form-tab">
+                        <i class="fas fa-paper-plane"></i> Send Form
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-toggle="tab" href="#ping-requests-tab">
+                        <i class="fas fa-hand-paper"></i> Ping Requests
                     </a>
                 </li>
                 <li class="nav-item">
@@ -398,12 +408,22 @@
                     </div>
                 </div>
 
+                {{-- Send Form Tab --}}
+                <div class="tab-pane fade" id="send-form-tab">
+                    @include('discordpings::config.sections.send-form')
+                </div>
+
+                {{-- Ping Requests Tab --}}
+                <div class="tab-pane fade" id="ping-requests-tab">
+                    @include('discordpings::config.sections.ping-requests')
+                </div>
+
                 {{-- Structure Timers Tab --}}
                 <div class="tab-pane fade" id="structure-timers-tab">
                     <h4>Structure Timer Integration</h4>
                     <p class="text-muted">
                         When Manager Core and Structure Manager are installed, structure timers and
-                        fleet ops appear automatically on the Broadcasts Calendar, and flagged webhooks
+                        fleet ops appear automatically on the FC Opportunities board, and flagged webhooks
                         can send pre-timer reminder pings. This integration is optional.
                     </p>
 
@@ -427,7 +447,7 @@
                         <div class="alert-pings-styled alert-pings-info">
                             <i class="fas fa-info-circle"></i>
                             Install Manager Core and Structure Manager to activate this integration.
-                            Structure timers will then flow onto the calendar automatically.
+                            Structure timers will then show on FC Opportunities automatically.
                             Install Mining Manager (v2.0.1+) too to also surface moon extractions.
                         </div>
                     @endif
@@ -448,7 +468,7 @@
                                 When enabled, webhooks flagged with "Receive structure timer alerts" (on the
                                 Webhooks tab) get an automatic Discord reminder at T-24h and T-1h before each
                                 structure timer. Turn this off to stop all pre-timer pings without un-flagging
-                                individual webhooks. The calendar keeps showing timers either way.
+                                individual webhooks. FC Opportunities keeps showing timers either way.
                             </small>
                         </div>
 
@@ -465,7 +485,7 @@
                                 When enabled, webhooks flagged with "Receive mining extraction alerts" get a
                                 single Discord alert at T-2h before the fleet-able window closes on each moon
                                 extraction. Requires Mining Manager v2.0.1+. Turn off to silence mining alerts
-                                without un-flagging webhooks; mining extractions still appear on the calendar.
+                                without un-flagging webhooks; mining extractions still show on FC Opportunities.
                             </small>
                         </div>
 
@@ -476,9 +496,9 @@
                                    value="{{ $formupOffsetMinutes ?? 30 }}"
                                    style="max-width: 200px;">
                             <small class="text-muted">
-                                When an FC clicks "Schedule formup ping" from a tactical event (Calendar modal
-                                or FC Opportunities board), the broadcast is pre-scheduled this many minutes
-                                before the timer. Defaults to 30. Range: 5 minutes to 12 hours.
+                                When an FC clicks "Schedule" on an FC Opportunities row, the broadcast
+                                is pre-scheduled this many minutes before the timer. Defaults to 30.
+                                Range: 5 minutes to 12 hours.
                             </small>
                         </div>
 
@@ -723,6 +743,63 @@
                         </p>
                     @endif
 
+                    {{-- Plugin Health Reports --}}
+                    <h5 class="mt-4"><i class="fas fa-heartbeat"></i> Plugin Health Reports</h5>
+                    <p class="text-muted">
+                        Webhooks with "Receive Plugin Health reports" ticked are told when a ping
+                        request button or a webhook stops working, again weekly while it stays that
+                        way, and once when everything is fixed. Checked daily. Not scoped to a
+                        corporation: the report covers the whole install.
+                    </p>
+
+                    @if(($healthWebhooks ?? collect())->isEmpty())
+                        <div class="alert-pings-styled alert-pings-info">
+                            <i class="fas fa-info-circle"></i>
+                            No webhook takes Plugin Health reports. Edit a webhook on the Webhooks
+                            tab and tick "Receive Plugin Health reports" to be told when something
+                            here stops working.
+                        </div>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>Webhook</th>
+                                        <th>State</th>
+                                        <th>Receives reports?</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                @foreach($healthWebhooks as $w)
+                                    <tr>
+                                        <td>
+                                            <span class="color-badge" style="background-color: {{ $w->embed_color }}"></span>
+                                            <strong>{{ $w->name }}</strong>
+                                            @if($w->channel_type)
+                                                <br><small class="text-muted">{{ $w->channel_type }}</small>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if($w->is_active)
+                                                <span class="badge badge-success">Active</span>
+                                            @else
+                                                <span class="badge badge-danger">Webhook disabled</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if($w->is_active)
+                                                <span class="badge badge-success">Yes</span>
+                                            @else
+                                                <span class="badge badge-secondary">No</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+
                     {{-- Planning Data Ingest (informational) --}}
                     <h5 class="mt-4"><i class="fas fa-satellite-dish"></i> Planning Data Ingest <small class="text-muted">(informational)</small></h5>
                     <p class="text-muted">
@@ -768,7 +845,7 @@
     </div>
 
     {{-- Add PAP Type Modal --}}
-    <div class="modal fade" id="addPapTypeModal" tabindex="-1">
+    <div class="modal fade discord-pings-wrapper" id="addPapTypeModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
                 <form method="POST" action="{{ route('discordpings.config.pap-types.store') }}">
@@ -804,7 +881,7 @@
     </div>
 
     {{-- Add Role Modal --}}
-    <div class="modal fade" id="addRoleModal" tabindex="-1">
+    <div class="modal fade discord-pings-wrapper" id="addRoleModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
                 <form method="POST" action="{{ route('discordpings.config.roles.store') }}">
@@ -888,7 +965,7 @@
     </div>
 
     {{-- Add Channel Modal --}}
-    <div class="modal fade" id="addChannelModal" tabindex="-1">
+    <div class="modal fade discord-pings-wrapper" id="addChannelModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
                 <form method="POST" action="{{ route('discordpings.config.channels.store') }}">
@@ -942,7 +1019,7 @@
     </div>
 
     {{-- Add Staging Modal --}}
-    <div class="modal fade" id="addStagingModal" tabindex="-1">
+    <div class="modal fade discord-pings-wrapper" id="addStagingModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
                 <form method="POST" action="{{ route('discordpings.config.stagings.store') }}">
@@ -1005,6 +1082,13 @@
 <script src="{{ asset('vendor/discordpings/js/vendor/dataTables.bootstrap4.min.js') }}"></script>
 <script>
 $(document).ready(function() {
+    // AdminLTE's content wrapper is a stacking context of its own, so a modal left inside it sits under its backdrop and takes no clicks.
+    $(document).on('show.bs.modal', '#addPapTypeModal, #addRoleModal, #addChannelModal, #addStagingModal', function () {
+        if (!$(this).parent().is('body')) {
+            $(this).appendTo('body');
+        }
+    });
+
     // Initialize DataTables on all config tables
     var dtOptions = {
         pageLength: 25,

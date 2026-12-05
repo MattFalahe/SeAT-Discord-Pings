@@ -4,13 +4,19 @@ namespace DiscordPings\Http\Controllers;
 
 use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use DiscordPings\Models\DiscordRole;
 use DiscordPings\Models\DiscordChannel;
 use DiscordPings\Models\DiscordWebhook;
 use DiscordPings\Models\StagingLocation;
 use DiscordPings\Models\PapType;
+use DiscordPings\Models\PingRequestButton;
 use DiscordPings\Models\PluginSetting;
+use DiscordPings\Helpers\DiscordHelper;
+use DiscordPings\Services\BroadcastForm;
+use DiscordPings\Services\MemberMentions;
 use DiscordPings\Services\DiscordRoleResolver;
 
 class DiscordConfigController extends Controller
@@ -47,6 +53,9 @@ class DiscordConfigController extends Controller
         $miningAlertWebhooks = DiscordWebhook::where('receives_mining_alerts', true)
             ->orderBy('name')
             ->get();
+        $healthWebhooks = DiscordWebhook::where('receives_plugin_health', true)
+            ->orderBy('name')
+            ->get();
         $routingCorpNames = $this->resolveCorporationNames(
             $alertWebhooks->pluck('corporation_id')
                 ->merge($miningAlertWebhooks->pluck('corporation_id'))
@@ -62,14 +71,131 @@ class DiscordConfigController extends Controller
         $connectorAvailable  = DiscordRoleResolver::isAvailable();
         $connectorProviderLabel = DiscordRoleResolver::providerLabel();
 
+        // Ping Requests tab.
+        $requestButtons = PingRequestButton::with('webhook')->orderBy('sort_order')->orderBy('name')->get();
+        $requestCorporations = $this->requestCorporations($requestButtons);
+        $requestAlliances = $this->requestAlliances($requestButtons);
+        $audienceOptions = PingRequestButton::audienceOptions();
+        $pickerRoles = DiscordRoleResolver::listRoles();
+
+        // Send Form tab.
+        $sendFormMode = BroadcastForm::mode();
+        $sendFormDefaults = BroadcastForm::saved();
+        $doctrineNames = collect(DiscordHelper::listFittingDoctrines())->pluck('name')->filter()->unique()->values()->all();
+
         return view('discordpings::config.index', compact(
             'webhooks', 'roles', 'channels', 'stagings', 'papTypes',
             'structureAlertsEnabled', 'miningAlertsEnabled',
             'managerCoreInstalled', 'structureManagerInstalled', 'miningManagerInstalled',
             'formupOffsetMinutes',
-            'alertWebhooks', 'miningAlertWebhooks', 'routingCorpNames',
-            'connectorRoles', 'connectorAvailable', 'connectorProviderLabel'
+            'alertWebhooks', 'miningAlertWebhooks', 'healthWebhooks', 'routingCorpNames',
+            'connectorRoles', 'connectorAvailable', 'connectorProviderLabel',
+            'requestButtons', 'requestCorporations', 'requestAlliances', 'audienceOptions', 'pickerRoles',
+            'sendFormMode', 'sendFormDefaults', 'doctrineNames'
         ));
+    }
+
+    /**
+     * Settings > Send Form: whether the Send and Schedule forms start empty or
+     * from these defaults. Saved either way, so the defaults can be got ready
+     * before they're switched on.
+     */
+    public function updateSendDefaults(Request $request)
+    {
+        $validated = $request->validate([
+            'send_form_mode' => 'required|in:' . BroadcastForm::EMPTY . ',' . BroadcastForm::DEFAULTS,
+            'webhook_id' => 'nullable|integer|exists:discord_webhooks,id',
+            'embed_type' => 'nullable|in:' . implode(',', BroadcastForm::EMBED_TYPES),
+            'mention_type' => 'nullable|in:' . implode(',', BroadcastForm::MENTION_TYPES),
+            'role_mention' => 'nullable|integer|exists:discord_roles,id',
+            'custom_mention' => 'nullable|string|max:' . MemberMentions::MAX_LENGTH,
+            'channel_link' => 'nullable|integer|exists:discord_channels,id',
+            'embed_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'fc_main' => 'nullable|boolean',
+            'formup_location' => 'nullable|string|max:100',
+            'pap_type' => 'nullable|string|max:100',
+            'comms' => 'nullable|string|max:200',
+            'doctrine' => 'nullable|string|max:200',
+        ]);
+
+        try {
+            BroadcastForm::save($validated['send_form_mode'], $validated);
+
+            return redirect()->back()->with('success', 'Send form settings saved.');
+        } catch (\Exception $e) {
+            Log::error('Discord Pings send form settings error: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Failed to save the send form settings.');
+        }
+    }
+
+    /**
+     * Corporations a button can be limited to: the ones with members on this
+     * SeAT, plus any a button already names, so that editing a button can't
+     * quietly drop its limit.
+     *
+     * @return array<int, string> names by corporation id
+     */
+    private function requestCorporations($buttons): array
+    {
+        try {
+            $names = DB::table('refresh_tokens')
+                ->join('character_affiliations', 'refresh_tokens.character_id', '=', 'character_affiliations.character_id')
+                ->join('corporation_infos', 'character_affiliations.corporation_id', '=', 'corporation_infos.corporation_id')
+                ->whereNull('refresh_tokens.deleted_at')
+                ->distinct()
+                ->pluck('corporation_infos.name', 'corporation_infos.corporation_id')
+                ->toArray();
+        } catch (\Throwable $e) {
+            Log::warning('[DiscordPings] Could not list corporations for Ping Requests: ' . $e->getMessage());
+            $names = [];
+        }
+
+        $used = $buttons->pluck('corporation_id')->filter()->unique()->all();
+        $names += $this->resolveCorporationNames(array_values(array_diff($used, array_keys($names))));
+
+        foreach ($used as $corporationId) {
+            $names[$corporationId] = $names[$corporationId] ?? 'Corporation ' . $corporationId;
+        }
+
+        asort($names, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $names;
+    }
+
+    /**
+     * Alliances a button can be limited to, picked the same way as the
+     * corporations above.
+     *
+     * @return array<int, string> names by alliance id
+     */
+    private function requestAlliances($buttons): array
+    {
+        $used = $buttons->pluck('alliance_id')->filter()->unique()->all();
+
+        try {
+            $names = DB::table('refresh_tokens')
+                ->join('character_affiliations', 'refresh_tokens.character_id', '=', 'character_affiliations.character_id')
+                ->join('alliances', 'character_affiliations.alliance_id', '=', 'alliances.alliance_id')
+                ->whereNull('refresh_tokens.deleted_at')
+                ->distinct()
+                ->pluck('alliances.name', 'alliances.alliance_id')
+                ->toArray();
+
+            $names += DB::table('alliances')->whereIn('alliance_id', $used)->pluck('name', 'alliance_id')->toArray();
+        } catch (\Throwable $e) {
+            Log::warning('[DiscordPings] Could not list alliances for Ping Requests: ' . $e->getMessage());
+            $names = [];
+        }
+
+        $names = array_filter($names);
+
+        foreach ($used as $allianceId) {
+            $names[$allianceId] = $names[$allianceId] ?? 'Alliance ' . $allianceId;
+        }
+
+        asort($names, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $names;
     }
 
     /**
@@ -130,6 +256,8 @@ class DiscordConfigController extends Controller
             
             return redirect()->back()->with('success', 'Discord role added successfully!');
             
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Discord role creation error: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Failed to add Discord role.');
@@ -174,6 +302,8 @@ class DiscordConfigController extends Controller
             
             return redirect()->back()->with('success', 'Discord channel added successfully!');
             
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Discord channel creation error: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Failed to add Discord channel.');
@@ -211,6 +341,8 @@ class DiscordConfigController extends Controller
             
             return redirect()->back()->with('success', 'Staging location added successfully!');
             
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Staging location creation error: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Failed to add staging location.');
@@ -335,6 +467,8 @@ class DiscordConfigController extends Controller
 
             return redirect()->back()->with('success', 'PAP type added successfully!');
 
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('PAP type creation error: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Failed to add PAP type: ' . $e->getMessage());

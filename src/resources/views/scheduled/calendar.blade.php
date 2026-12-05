@@ -5,7 +5,7 @@
 
 @push('head')
 <link rel="stylesheet" href="{{ asset('vendor/discordpings/css/vendor/fullcalendar.min.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=6">
 <style>
     /* Page-specific only — FullCalendar dark-theme overrides + event detail bits.
        Card chrome / buttons / general primitives live in canonical CSS. */
@@ -110,11 +110,12 @@
         flex-shrink: 0;
     }
 
-    /* Event detail modal */
+    /* Event detail modal. The window follows the skin, white on a light one and dark on a
+       dark one, so its text keeps the window's own colour instead of a fixed light grey. */
     .event-detail-row {
         display: flex;
         padding: 8px 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(128, 128, 128, 0.2);
     }
 
     .event-detail-row:last-child {
@@ -123,13 +124,9 @@
 
     .event-detail-label {
         font-weight: 600;
-        color: #9ca3af;
+        opacity: 0.85;
         width: 120px;
         flex-shrink: 0;
-    }
-
-    .event-detail-value {
-        color: #e2e8f0;
     }
 </style>
 @endpush
@@ -166,7 +163,7 @@
     </div>
 
     {{-- Event Detail Modal --}}
-    <div class="modal fade" id="eventDetailModal" tabindex="-1" role="dialog">
+    <div class="modal fade discord-pings-wrapper" id="eventDetailModal" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="modal-header">
@@ -341,8 +338,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 String(startDate.getUTCHours()).padStart(2, '0') + ':' +
                 String(startDate.getUTCMinutes()).padStart(2, '0') + ' EVE';
 
-            // textContent assignment + setAttribute avoid any innerHTML
-            // injection risk even though the source data is server-controlled.
+            // Everything from the event goes in as text, never as HTML: the
+            // webhook name, the message and the fields are what people typed,
+            // and markup in them would run for whoever opens the event.
             var $timeWrap = $('<span/>', {
                 'class': 'eve-time',
                 'data-eve-time': startDate.toISOString(),
@@ -353,12 +351,15 @@ document.addEventListener('DOMContentLoaded', function() {
             if (window.EveTime) {
                 window.EveTime.convertOne($timeWrap[0]);
             }
-            $('#eventWebhook').html(
-                '<span class="badge" style="background-color: ' + props.webhookColor + '">' +
-                props.webhook + '</span>' +
-                (props.isHistory ? ' <span class="badge badge-info">Manual Broadcast</span>' : '') +
-                (!props.isActive && !props.isHistory ? ' <span class="badge badge-secondary">Sent</span>' : '')
+            var $webhook = $('#eventWebhook').empty().append(
+                $('<span/>', { 'class': 'badge', 'text': props.webhook }).css('background-color', props.webhookColor)
             );
+            if (props.isHistory) {
+                $webhook.append(' ', $('<span/>', { 'class': 'badge badge-info', 'text': 'Manual Broadcast' }));
+            }
+            if (!props.isActive && !props.isHistory) {
+                $webhook.append(' ', $('<span/>', { 'class': 'badge badge-secondary', 'text': 'Sent' }));
+            }
             $('#eventRepeat').text(props.repeat);
             $('#eventMessage').text(props.message);
             $('#eventTimesSent').text(props.timesSent);
@@ -371,7 +372,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             // Show fields if any
-            var fieldsHtml = '';
+            var $fields = $('#eventFieldsContainer').empty();
             if (props.fields) {
                 var fieldLabels = {
                     'fc_name': 'FC Name',
@@ -383,14 +384,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 };
                 for (var key in props.fields) {
                     if (fieldLabels[key]) {
-                        fieldsHtml += '<div class="event-detail-row">' +
-                            '<div class="event-detail-label">' + fieldLabels[key] + '</div>' +
-                            '<div class="event-detail-value">' + props.fields[key] + '</div>' +
-                            '</div>';
+                        $fields.append($('<div/>', { 'class': 'event-detail-row' }).append(
+                            $('<div/>', { 'class': 'event-detail-label', 'text': fieldLabels[key] }),
+                            $('<div/>', { 'class': 'event-detail-value', 'text': props.fields[key] })
+                        ));
                     }
                 }
             }
-            $('#eventFieldsContainer').html(fieldsHtml);
 
             // Show Edit button only for active scheduled pings (not history, not already sent)
             if (!props.isHistory && props.isActive && props.ping_id) {
@@ -398,14 +398,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 var occurrenceTime = info.event.start
                     ? info.event.start.toISOString()
                     : null;
-                var editUrl = '{{ url("discordpings/scheduled") }}/' + props.ping_id + '/edit';
+                var editUrl = '{{ url("discord-pings/scheduled") }}/' + props.ping_id + '/edit';
                 if (occurrenceTime) editUrl += '?from=' + encodeURIComponent(occurrenceTime);
                 $('#editPingBtn').attr('href', editUrl).show();
             } else {
                 $('#editPingBtn').hide();
             }
 
-            $('#eventDetailModal').modal('show');
+            $('#eventDetailModal').appendTo('body').modal('show');
         },
         dateClick: function(info) {
             // Click on empty date -> go to create form with date pre-filled

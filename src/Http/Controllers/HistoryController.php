@@ -5,8 +5,10 @@ use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use DiscordPings\Models\PingHistory;
+use DiscordPings\Models\PingRequestAnswer;
 use DiscordPings\Models\DiscordWebhook;
 use DiscordPings\Jobs\SendPingJob;
+use DiscordPings\Services\PingRequests\RequestAnswers;
 
 class HistoryController extends Controller
 {
@@ -36,7 +38,13 @@ class HistoryController extends Controller
             if ($request->has('search')) {
                 $query->where('message', 'like', '%' . $request->search . '%');
             }
-            
+
+            if ($request->query('source') === 'requests') {
+                $query->memberRequests();
+            } elseif ($request->query('source') === 'broadcasts') {
+                $query->broadcasts();
+            }
+
             // Cap at 1000 most-recent rows: the view uses client-side DataTables,
             // which slows to a crawl past ~10k rows and OOMs on very large histories.
             $histories = $query->latest()->limit(1000)->get();
@@ -62,8 +70,25 @@ class HistoryController extends Controller
             if ($history->user_id != auth()->id() && !auth()->user()->can('discordpings.view_all_history')) {
                 abort(403, 'Unauthorized');
             }
-            
-            return view('discordpings::history.show', compact('history'));
+
+            // A request lists the FCs who answered it, and a broadcast names the request it answered.
+            // Null when the answers couldn't be read, so the page doesn't claim nobody answered.
+            $answers = null;
+            $answeredRequest = null;
+
+            if ($history->isMemberRequest()) {
+                $read = RequestAnswers::forRequests([$history->id]);
+                $answers = $read === null ? null : ($read[(int) $history->id] ?? []);
+            } else {
+                try {
+                    $answer = PingRequestAnswer::where('broadcast_history_id', $history->id)->first();
+                    $answeredRequest = $answer ? PingHistory::find($answer->request_history_id) : null;
+                } catch (\Throwable $e) {
+                    Log::warning('Discord Pings history show could not read the request a broadcast answered: ' . $e->getMessage());
+                }
+            }
+
+            return view('discordpings::history.show', compact('history', 'answers', 'answeredRequest'));
             
         } catch (\Exception $e) {
             Log::error('Discord Pings history show error: ' . $e->getMessage());
@@ -79,6 +104,12 @@ class HistoryController extends Controller
         try {
             $history = PingHistory::with('webhook')->findOrFail($id);
             
+            // Resend goes out as an FC broadcast under whoever pressed it, and
+            // that's not what a member's request for help is.
+            if ($history->isMemberRequest()) {
+                return redirect()->back()->with('error', 'A ping request cannot be resent.');
+            }
+
             // Check if webhook still exists and is active
             if (!$history->webhook || !$history->webhook->is_active) {
                 return redirect()->back()->with('error', 'Webhook is no longer available.');

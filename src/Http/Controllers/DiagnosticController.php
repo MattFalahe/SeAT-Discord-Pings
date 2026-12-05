@@ -9,10 +9,14 @@ use DiscordPings\Models\DiscordRole;
 use DiscordPings\Models\DiscordWebhook;
 use DiscordPings\Models\PapType;
 use DiscordPings\Models\PingHistory;
+use DiscordPings\Models\PingRequestButton;
 use DiscordPings\Models\PluginSetting;
 use DiscordPings\Models\ScheduledPing;
 use DiscordPings\Models\StagingLocation;
 use DiscordPings\Models\TacticalEvent;
+use DiscordPings\Services\DiscordUserResolver;
+use DiscordPings\Services\PingRequests\ButtonChecks;
+use DiscordPings\Services\PluginHealth;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +29,8 @@ use Illuminate\Support\Facades\Schema;
  * Hides troubleshooting clutter from daily ops while keeping it one URL
  * away when needed.
  *
- * Tabs follow the standard from feedback_plugin_diagnostic_standard.md:
- * Tier 1 universal (Health / Master Test / System Validation / Settings
- * Health / Data Integrity) plus the must-have Tier 3 Broadcast Trace.
+ * Same tabs as Structure Manager's diagnostics (Health / Master Test / System
+ * Validation / Settings Health / Data Integrity) plus a Broadcast Trace.
  */
 class DiagnosticController extends Controller
 {
@@ -114,6 +117,7 @@ class DiagnosticController extends Controller
             'discord_webhooks', 'discord_ping_histories', 'discord_scheduled_pings',
             'discord_tactical_events', 'discord_settings', 'discord_roles',
             'discord_channels', 'discord_staging_locations', 'discord_pap_types',
+            'discord_ping_request_buttons', 'discord_ping_request_presets',
         ];
         foreach ($requiredTables as $t) {
             $exists = Schema::hasTable($t);
@@ -238,6 +242,14 @@ class DiagnosticController extends Controller
             ];
         }
 
+        if (Schema::hasColumn('discord_webhooks', 'receives_plugin_health')) {
+            $checks[] = $this->buildPluginHealthCheck();
+        }
+
+        if (Schema::hasTable('discord_ping_request_buttons')) {
+            $checks = array_merge($checks, $this->buildPingRequestChecks());
+        }
+
         // Webhook URL encryption
         $rawHistorySample = null;
         try {
@@ -261,6 +273,87 @@ class DiagnosticController extends Controller
         $failures = collect($checks)->where('status', 'error')->count();
 
         return compact('checks', 'passed', 'warnings', 'failures');
+    }
+
+    /** Info rather than a warning when nothing takes the reports, because the switch is opt-in. */
+    private function buildPluginHealthCheck(): array
+    {
+        $count = DiscordWebhook::where('receives_plugin_health', true)->where('is_active', true)->count();
+        $lastSent = PluginSetting::getValue(PluginHealth::SENT_KEY);
+        $when = is_numeric($lastSent) ? 'last sent ' . Carbon::createFromTimestamp((int) $lastSent)->toDateTimeString() . ' UTC' : 'not sent yet';
+
+        return [
+            'name'   => 'Plugin Health reports have a delivery target',
+            'status' => $count > 0 ? 'ok' : 'info',
+            'detail' => $count > 0
+                ? "{$count} active webhook(s) take them, {$when}"
+                : 'No active webhook has "Receive Plugin Health reports" ticked, so nobody is told when a button or webhook stops working',
+        ];
+    }
+
+    /**
+     * A broken button only shows itself when somebody presses it, and on an
+     * emergency that is the worst moment to find out.
+     */
+    private function buildPingRequestChecks(): array
+    {
+        $checks = [[
+            'name'   => 'Discord names on ping requests',
+            'status' => 'info',
+            'detail' => DiscordUserResolver::isAvailable()
+                ? 'seat-connector found: a request names the linked Discord account of whoever sent it'
+                : 'seat-connector not installed: a request gives the main character and corporation only (this is fine if you do not use it)',
+        ]];
+
+        $buttons = PingRequestButton::active()->with('webhook')->get();
+
+        if ($buttons->isEmpty()) {
+            $checks[] = [
+                'name'   => 'Ping request buttons',
+                'status' => 'info',
+                'detail' => 'No buttons are switched on',
+            ];
+
+            return $checks;
+        }
+
+        $noWebhook = collect(ButtonChecks::postingNowhere($buttons));
+        $checks[] = [
+            'name'   => 'Ping request buttons can post',
+            'status' => $noWebhook->isEmpty() ? 'ok' : ($noWebhook->contains(fn ($button) => $button->isEmergency()) ? 'error' : 'warn'),
+            'detail' => $noWebhook->isEmpty()
+                ? $buttons->count() . ' button(s) switched on, each with an active webhook'
+                : 'Webhook missing or switched off, so pressing these posts nothing: ' . $noWebhook->pluck('name')->implode(', '),
+        ];
+
+        $noMention = collect(ButtonChecks::emergenciesPingingNobody($buttons));
+        $checks[] = [
+            'name'   => 'Emergency buttons ping a role',
+            'status' => $noMention->isEmpty() ? 'ok' : 'warn',
+            'detail' => $noMention->isEmpty()
+                ? 'Every emergency button mentions a Discord role'
+                : 'These post without pinging anybody: ' . $noMention->pluck('name')->implode(', '),
+        ];
+
+        $lost = collect(ButtonChecks::limitedToLostPermissions($buttons, array_keys(PingRequestButton::audienceOptions())));
+        $checks[] = [
+            'name'   => 'Ping request permission limits still exist',
+            'status' => $lost->isEmpty() ? 'ok' : 'warn',
+            'detail' => $lost->isEmpty()
+                ? 'Every permission a button is limited to is one SeAT Broadcast still has'
+                : 'Limited to a permission SeAT Broadcast no longer has: ' . $lost->pluck('name')->implode(', '),
+        ];
+
+        $unseen = collect(ButtonChecks::seenByNobody($buttons, ButtonChecks::holdersOf(ButtonChecks::permissionsAskedFor($buttons))));
+        $checks[] = [
+            'name'   => 'Ping request buttons have someone to show to',
+            'status' => $unseen->isEmpty() ? 'ok' : 'warn',
+            'detail' => $unseen->isEmpty()
+                ? 'Every button has at least one person holding Line Member and what the button asks for'
+                : 'Nobody holds Line Member together with what these ask for, so only admins can see them: ' . $unseen->pluck('name')->implode(', '),
+        ];
+
+        return $checks;
     }
 
     /**
@@ -371,6 +464,8 @@ class DiagnosticController extends Controller
             'discord_pap_types'          => 'PAP types',
             'discord_webhook_roles'      => 'Webhook ↔ role pivot',
             'discord_pings_templates'    => 'Ping templates',
+            'discord_ping_request_buttons' => 'Ping request buttons',
+            'discord_ping_request_presets' => 'Saved request forms',
         ] as $table => $label) {
             $exists = Schema::hasTable($table);
             $rows   = null;
@@ -436,6 +531,34 @@ class DiagnosticController extends Controller
                     ->implode(', ');
                 if (! empty($categoryDetail)) {
                     $issues[] = ['severity' => 'info', 'detail' => "Active tactical events by category: {$categoryDetail}"];
+                }
+            } catch (\Throwable $e) {
+                // skip
+            }
+        }
+
+        // Which publishers are having their own permissions honoured here.
+        // An operator who switched that on in the publishing plugin should
+        // see it land; one who didn't should see nothing at all.
+        if (Schema::hasTable('discord_tactical_events')) {
+            try {
+                $gated = [];
+                TacticalEvent::active()
+                    ->select(['id', 'source_plugin', 'payload'])
+                    ->chunk(500, function ($rows) use (&$gated) {
+                        foreach ($rows as $row) {
+                            if ($row->requiredPermissions() !== []) {
+                                $key = $row->source_plugin ?: 'unknown';
+                                $gated[$key] = ($gated[$key] ?? 0) + 1;
+                            }
+                        }
+                    });
+
+                if ($gated !== []) {
+                    $gatedDetail = collect($gated)
+                        ->map(fn ($cnt, $plugin) => "{$plugin}: {$cnt}")
+                        ->implode(', ');
+                    $issues[] = ['severity' => 'info', 'detail' => "Active tactical events carrying their publisher's permission requirement: {$gatedDetail}. Only a viewer who holds those permissions sees them on FC Opportunities."];
                 }
             } catch (\Throwable $e) {
                 // skip
@@ -519,7 +642,8 @@ class DiagnosticController extends Controller
 
         // Recent history rows attributed to this ping (by user_id + webhook_id heuristic, since
         // history doesn't carry a scheduled_ping_id FK).
-        $recentHistory = PingHistory::where('webhook_id', $ping->webhook_id)
+        $recentHistory = PingHistory::broadcasts()
+            ->where('webhook_id', $ping->webhook_id)
             ->where('user_id', $ping->user_id)
             ->where('created_at', '>=', Carbon::now()->subDays(7))
             ->orderByDesc('created_at')

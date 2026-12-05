@@ -4,7 +4,7 @@
 @section('page_header', trans('discordpings::help.help_documentation'))
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=6">
 <style>
     /* Page-specific only — chrome lives in canonical CSS */
 
@@ -84,6 +84,194 @@
         text-decoration: none;
         transform: translateX(5px);
     }
+
+    /* What's New and Recent changes sit on the page rather than in a dark card,
+       so they get solid colours. A see-through tint goes pale on a light theme. */
+    .whats-new-box {
+        background: linear-gradient(135deg, #2c4848 0%, #2c4650 100%);
+    }
+    .recent-changes-box {
+        background: linear-gradient(135deg, #36425f 0%, #343951 100%);
+        border-left: 4px solid #667eea;
+        border-radius: 8px;
+        padding: 15px 20px;
+        margin: 20px 0;
+        color: #d1d5db !important;
+    }
+    .recent-changes-box h4 {
+        color: #8b9cf7 !important;
+        margin-top: 0;
+        margin-bottom: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+    .recent-changes-box h4 .recent-changes-tag {
+        font-size: 0.6em;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: #c7d2fe !important;
+        background: rgba(102, 126, 234, 0.22);
+        border: 1px solid rgba(139, 156, 247, 0.4);
+        border-radius: 20px;
+        padding: 3px 12px;
+    }
+    .recent-changes-box p,
+    .recent-changes-box li {
+        color: #d1d5db !important;
+    }
+    .recent-changes-box ul {
+        margin-bottom: 0;
+        padding-left: 20px;
+    }
+    .recent-changes-box strong {
+        color: #e2e8f0 !important;
+    }
+    .recent-changes-box a {
+        color: #a5b4fc !important;
+    }
+
+    /* Features and plugins that need another plugin. Red: a crucial plugin is
+       missing. Yellow: only an optional one is. Each pulses a few times as it
+       comes into view and then stays marked, so it is noticed without
+       blinking beside the text being read. */
+    .help-card h4.eco-heading {
+        margin-top: 30px;
+    }
+    .feature-item.eco-box {
+        position: relative;
+        overflow: hidden;
+    }
+    .feature-item.eco-hub {
+        grid-column: 1 / -1;
+    }
+    .feature-item.eco-hub p + p {
+        margin-top: 8px;
+    }
+    .feature-item.eco-on {
+        border-color: rgba(28, 200, 138, 0.55);
+    }
+    .feature-item.eco-red {
+        border: 2px solid #dc3545;
+        background: rgba(220, 53, 69, 0.12);
+    }
+    .feature-item.eco-yellow {
+        border: 2px solid #ffc107;
+        background: rgba(255, 193, 7, 0.1);
+    }
+    .feature-item.eco-red h5 > i { color: #f87171; }
+    .feature-item.eco-yellow h5 > i { color: #fbbf24; }
+
+    /* The tint darkens the box enough that the usual grey falls below
+       readable contrast, on yellow most of all. */
+    .feature-item.eco-red h5,
+    .feature-item.eco-yellow h5 {
+        color: #f9fafb !important;
+    }
+    .feature-item.eco-red p,
+    .feature-item.eco-yellow p {
+        color: #f3f4f6 !important;
+    }
+    .eco-banner {
+        display: block;
+        margin: -15px -15px 12px;
+        padding: 5px 15px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .eco-red .eco-banner {
+        background: #dc3545;
+        color: #ffffff !important;
+    }
+    .eco-yellow .eco-banner {
+        background: #ffc107;
+        color: #1f2937 !important;
+    }
+    .feature-item p.eco-note {
+        color: #f3f4f6 !important;
+        font-weight: 600;
+        margin-top: 10px;
+    }
+    .eco-tag {
+        margin-top: 10px;
+    }
+    .eco-group {
+        margin-top: 10px;
+    }
+    .help-card p.eco-group-line {
+        color: #9ca3af !important;
+        margin-top: -4px;
+    }
+    .eco-divider {
+        border: 0;
+        border-top: 2px dashed rgba(139, 156, 247, 0.35);
+        margin: 28px 0 18px;
+    }
+    .eco-plugin {
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(102, 126, 234, 0.25);
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 12px;
+    }
+    .eco-plugin-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .eco-plugin-head > i {
+        color: var(--pings-primary-start);
+        width: 20px;
+        text-align: center;
+    }
+    .eco-plugin-head strong {
+        font-size: 1.05rem;
+    }
+    .eco-badges {
+        margin-left: auto;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .eco-badges .badge {
+        font-size: 0.8rem;
+    }
+    .eco-plugin p {
+        margin-bottom: 6px;
+    }
+    .eco-link {
+        color: #8b9cf7 !important;
+        font-size: 0.9rem;
+    }
+    .eco-red.eco-pulsing,
+    .badge-danger.eco-pulsing {
+        animation: eco-pulse-red 1.6s ease-out 3;
+    }
+    .eco-yellow.eco-pulsing {
+        animation: eco-pulse-yellow 1.6s ease-out 3;
+    }
+    @keyframes eco-pulse-red {
+        0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.75); }
+        70% { box-shadow: 0 0 0 12px rgba(220, 53, 69, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+    }
+    @keyframes eco-pulse-yellow {
+        0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.75); }
+        70% { box-shadow: 0 0 0 12px rgba(255, 193, 7, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .eco-pulsing {
+            animation: none !important;
+        }
+    }
 </style>
 @endpush
 
@@ -108,6 +296,14 @@
                     <a href="#" class="nav-link" data-section="getting-started">
                         <i class="fas fa-rocket"></i> {{ trans('discordpings::help.getting_started') }}
                     </a>
+                    <a href="#" class="nav-link" data-section="plugins">
+                        <i class="fas fa-puzzle-piece"></i> {{ trans('discordpings::help.plugins') }}
+                        <span class="v2-badge v2-badge-nav">{{ trans('discordpings::help.v2_badge') }}</span>
+                    </a>
+                    <a href="#" class="nav-link" data-section="ping-requests">
+                        <i class="fas fa-hand-paper"></i> {{ trans('discordpings::help.ping_requests') }}
+                        <span class="v2-badge v2-badge-nav">{{ trans('discordpings::help.v2_badge') }}</span>
+                    </a>
                     <a href="#" class="nav-link" data-section="sending-pings">
                         <i class="fas fa-paper-plane"></i> {{ trans('discordpings::help.sending_pings') }}
                     </a>
@@ -125,19 +321,15 @@
                     </a>
                     <a href="#" class="nav-link" data-section="structure-timers">
                         <i class="fas fa-satellite-dish"></i> {{ trans('discordpings::help.structure_timers') }}
-                        <span class="v2-badge v2-badge-nav">{{ trans('discordpings::help.v2_badge') }}</span>
                     </a>
                     <a href="#" class="nav-link" data-section="mining-extractions">
                         <i class="fas fa-gem"></i> {{ trans('discordpings::help.mining_extractions_title') }}
-                        <span class="v2-badge v2-badge-nav">{{ trans('discordpings::help.v2_badge') }}</span>
                     </a>
                     <a href="#" class="nav-link" data-section="fc-opportunities">
                         <i class="fas fa-bullseye"></i> {{ trans('discordpings::help.fc_opportunities') }}
-                        <span class="v2-badge v2-badge-nav">{{ trans('discordpings::help.v2_badge') }}</span>
                     </a>
                     <a href="#" class="nav-link" data-section="published-events">
                         <i class="fas fa-broadcast-tower"></i> {{ trans('discordpings::help.published_events') }}
-                        <span class="v2-badge v2-badge-nav">{{ trans('discordpings::help.v2_badge') }}</span>
                     </a>
                     <a href="#" class="nav-link" data-section="configuration">
                         <i class="fas fa-cog"></i> {{ trans('discordpings::help.configuration') }}
@@ -297,6 +489,25 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 </p>
             </div>
 
+            {{-- The latest update of v2 only: what you would notice without reading the changelog. --}}
+            <div class="recent-changes-box">
+                <h4>
+                    <span><i class="fas fa-history"></i> {{ trans('discordpings::help.recent_changes_title') }}</span>
+                    <span class="recent-changes-tag">{{ trans('discordpings::help.recent_changes_name') }}</span>
+                </h4>
+                <p>{!! trans('discordpings::help.recent_changes_intro') !!}</p>
+                <ul>
+                    <li>{!! trans('discordpings::help.recent_changes_ping_requests') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_emergency_details') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_answers') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_broadcast_form') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_member_mentions') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_fc_opportunities') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_plugin_health') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_sm_permissions') !!}</li>
+                </ul>
+            </div>
+
             <div class="help-card">
                 <h3><i class="fas fa-info-circle"></i> {{ trans('discordpings::help.what_is_title') }}</h3>
                 <p>{!! trans('discordpings::help.what_is_desc') !!}</p>
@@ -336,38 +547,67 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                         <p>{{ trans('discordpings::help.feature_config_desc') }}</p>
                     </div>
                     <div class="feature-item">
-                        <h5><i class="fas fa-satellite-dish"></i> {{ trans('discordpings::help.feature_structure_timers_title') }}
+                        <h5><i class="fas fa-hand-paper"></i> {{ trans('discordpings::help.feature_ping_requests_title') }}
                             <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
                         </h5>
-                        <p>{{ trans('discordpings::help.feature_structure_timers_desc') }}</p>
+                        <p>{{ trans('discordpings::help.feature_ping_requests_desc') }}</p>
                     </div>
                     <div class="feature-item">
-                        <h5><i class="fas fa-bullseye"></i> {{ trans('discordpings::help.feature_fc_opportunities_title') }}
+                        <h5><i class="fas fa-sync-alt"></i> {{ trans('discordpings::help.feature_live_updates_title') }}
                             <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
                         </h5>
-                        <p>{{ trans('discordpings::help.feature_fc_opportunities_desc') }}</p>
+                        <p>{{ trans('discordpings::help.feature_live_updates_desc') }}</p>
+                    </div>
+                    <div class="feature-item">
+                        <h5><i class="fas fa-reply"></i> {{ trans('discordpings::help.feature_answer_title') }}
+                            <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                        </h5>
+                        <p>{{ trans('discordpings::help.feature_answer_desc') }}</p>
+                    </div>
+                    <div class="feature-item">
+                        <h5><i class="fas fa-bold"></i> {{ trans('discordpings::help.feature_message_tools_title') }}
+                            <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                        </h5>
+                        <p>{{ trans('discordpings::help.feature_message_tools_desc') }}</p>
                     </div>
                 </div>
+
+                @include('discordpings::help.partials.ecosystem-features')
             </div>
 
-            <div class="help-card">
-                <h3><i class="fas fa-rocket"></i> {{ trans('discordpings::help.quick_links_title') }}</h3>
+            {{-- View alone only opens this page, so someone holding just that has nothing to link to. --}}
+            @canany(['discordpings.line_member', 'discordpings.send', 'discordpings.view_history'])
+                <div class="help-card">
+                    <h3><i class="fas fa-rocket"></i> {{ trans('discordpings::help.quick_links_title') }}</h3>
 
-                <div class="quick-links">
-                    <a href="{{ route('discordpings.send') }}" class="quick-link">
-                        <i class="fas fa-paper-plane"></i>
-                        {{ trans('discordpings::help.send_broadcast') }}
-                    </a>
-                    <a href="{{ route('discordpings.history') }}" class="quick-link">
-                        <i class="fas fa-history"></i>
-                        {{ trans('discordpings::help.view_history') }}
-                    </a>
-                    <a href="{{ route('discordpings.scheduled.calendar') }}" class="quick-link">
-                        <i class="fas fa-calendar-alt"></i>
-                        {{ trans('discordpings::help.view_calendar') }}
-                    </a>
+                    <div class="quick-links">
+                        @can('discordpings.line_member')
+                            <a href="{{ route('discordpings.requests') }}" class="quick-link">
+                                <i class="fas fa-hand-paper"></i>
+                                {{ trans('discordpings::help.ping_requests') }}
+                            </a>
+                        @endcan
+                        @can('discordpings.send')
+                            <a href="{{ route('discordpings.send') }}" class="quick-link">
+                                <i class="fas fa-paper-plane"></i>
+                                {{ trans('discordpings::help.send_broadcast') }}
+                            </a>
+                        @endcan
+                        @can('discordpings.view_history')
+                            <a href="{{ route('discordpings.history') }}" class="quick-link">
+                                <i class="fas fa-history"></i>
+                                {{ trans('discordpings::help.view_history') }}
+                            </a>
+                        @endcan
+                        @can('discordpings.send')
+                            <a href="{{ route('discordpings.scheduled.calendar') }}" class="quick-link">
+                                <i class="fas fa-calendar-alt"></i>
+                                {{ trans('discordpings::help.view_calendar') }}
+                            </a>
+                        @endcan
+                    </div>
                 </div>
-            </div>
+            @endcanany
         </div>
 
         {{-- What's New --}}
@@ -435,6 +675,63 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
             </div>
         </div>
 
+        {{-- Plugins & Ecosystem --}}
+        <div class="help-section" id="plugins">
+            @include('discordpings::help.partials.ecosystem-plugins')
+        </div>
+
+        {{-- Ping Requests --}}
+        <div class="help-section" id="ping-requests">
+            <div class="help-card">
+                <h3><i class="fas fa-hand-paper"></i> {{ trans('discordpings::help.ping_requests') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h3>
+                <p>{{ trans('discordpings::help.ping_requests_intro') }}</p>
+
+                <h4>{{ trans('discordpings::help.ping_requests_access_title') }}</h4>
+                <p>{!! trans('discordpings::help.ping_requests_access_desc') !!}</p>
+
+                <h4>{{ trans('discordpings::help.ping_requests_emergency_title') }}</h4>
+                <p>{!! trans('discordpings::help.ping_requests_emergency_desc') !!}</p>
+
+                <h4>{{ trans('discordpings::help.ping_requests_details_title') }}</h4>
+                <div class="success-box">
+                    <i class="fas fa-sync-alt"></i>
+                    <div>{!! trans('discordpings::help.ping_requests_details_highlight') !!}</div>
+                </div>
+                <p>{!! trans('discordpings::help.ping_requests_details_desc') !!}</p>
+                <div class="info-box">
+                    <i class="fas fa-clock"></i>
+                    <div>{!! trans('discordpings::help.ping_requests_details_window') !!}</div>
+                </div>
+
+                <h4>{{ trans('discordpings::help.ping_requests_request_title') }}</h4>
+                <p>{{ trans('discordpings::help.ping_requests_request_desc') }}</p>
+
+                <h4>{{ trans('discordpings::help.ping_requests_saved_title') }}</h4>
+                <p>{!! trans('discordpings::help.ping_requests_saved_desc') !!}</p>
+
+                <h4>{{ trans('discordpings::help.ping_requests_suggest_title') }}</h4>
+                <p>{!! trans('discordpings::help.ping_requests_suggest_desc') !!}</p>
+
+                <h4>{{ trans('discordpings::help.ping_requests_discord_title') }}</h4>
+                <p>{!! trans('discordpings::help.ping_requests_discord_desc') !!}</p>
+
+                <h4>{{ trans('discordpings::help.ping_requests_answered_title') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{!! trans('discordpings::help.ping_requests_answered_desc') !!}</p>
+
+                <h4>{{ trans('discordpings::help.ping_requests_setup_title') }}</h4>
+                <p>{!! trans('discordpings::help.ping_requests_setup_desc') !!}</p>
+
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    <div>{!! trans('discordpings::help.ping_requests_history_note') !!}</div>
+                </div>
+            </div>
+        </div>
+
         {{-- Sending Pings --}}
         <div class="help-section" id="sending-pings">
             <div class="help-card">
@@ -447,11 +744,33 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <h4>{{ trans('discordpings::help.sending_multiple') }}</h4>
                 <p>{{ trans('discordpings::help.sending_multiple_desc') }}</p>
 
-                <h4>{{ trans('discordpings::help.sending_mentions') }}</h4>
+                <h4>{{ trans('discordpings::help.sending_mentions') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
                 <p>{{ trans('discordpings::help.sending_mentions_desc') }}</p>
 
                 <h4>{{ trans('discordpings::help.sending_embed_types') }}</h4>
                 <p>{{ trans('discordpings::help.sending_embed_types_desc') }}</p>
+
+                <h4>{{ trans('discordpings::help.sending_formatting') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{!! trans('discordpings::help.sending_formatting_desc') !!}</p>
+
+                <h4>{{ trans('discordpings::help.sending_suggestions') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{{ trans('discordpings::help.sending_suggestions_desc') }}</p>
+
+                <h4>{{ trans('discordpings::help.sending_starting') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{!! trans('discordpings::help.sending_starting_desc') !!}</p>
+
+                <h4>{{ trans('discordpings::help.sending_answering') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{{ trans('discordpings::help.sending_answering_desc') }}</p>
 
                 <h4>{{ trans('discordpings::help.sending_preview') }}</h4>
                 <p>{{ trans('discordpings::help.sending_preview_desc') }}</p>
@@ -483,6 +802,11 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
 
                 <h4>{{ trans('discordpings::help.webhooks_managing') }}</h4>
                 <p>{{ trans('discordpings::help.webhooks_managing_desc') }}</p>
+
+                <h4>{{ trans('discordpings::help.webhooks_plugin_health') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{!! trans('discordpings::help.webhooks_plugin_health_desc') !!}</p>
             </div>
         </div>
 
@@ -599,7 +923,6 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
         <div class="help-section" id="structure-timers">
             <div class="help-card">
                 <h3><i class="fas fa-satellite-dish"></i> {{ trans('discordpings::help.structure_timers') }}
-                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
                     <span class="mc-badge">{{ trans('discordpings::help.mc_badge') }}</span>
                 </h3>
                 <p>{!! trans('discordpings::help.structure_timers_intro') !!}</p>
@@ -630,7 +953,6 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
         <div class="help-section" id="mining-extractions">
             <div class="help-card">
                 <h3><i class="fas fa-gem"></i> {{ trans('discordpings::help.mining_extractions_title') }}
-                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
                     <span class="mc-badge">{{ trans('discordpings::help.mc_badge') }}</span>
                 </h3>
                 <p>{!! trans('discordpings::help.mining_extractions_intro') !!}</p>
@@ -653,7 +975,6 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
         <div class="help-section" id="fc-opportunities">
             <div class="help-card">
                 <h3><i class="fas fa-bullseye"></i> {{ trans('discordpings::help.fc_opportunities') }}
-                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
                     <span class="mc-badge">{{ trans('discordpings::help.mc_badge') }}</span>
                 </h3>
                 <p>{{ trans('discordpings::help.fc_opportunities_intro') }}</p>
@@ -674,6 +995,16 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <h4>{{ trans('discordpings::help.fc_opportunities_indicators_title') }}</h4>
                 <p>{{ trans('discordpings::help.fc_opportunities_indicators_desc') }}</p>
 
+                <h4>{{ trans('discordpings::help.fc_opportunities_requests_title') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{!! trans('discordpings::help.fc_opportunities_requests_desc') !!}</p>
+
+                <h4>{{ trans('discordpings::help.fc_opportunities_permissions_title') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{!! trans('discordpings::help.fc_opportunities_permissions_desc') !!}</p>
+
                 <h4>{{ trans('discordpings::help.fc_opportunities_offset_title') }}</h4>
                 <p>{{ trans('discordpings::help.fc_opportunities_offset_desc') }}</p>
 
@@ -687,7 +1018,6 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
         <div class="help-section" id="published-events">
             <div class="help-card">
                 <h3><i class="fas fa-broadcast-tower"></i> {{ trans('discordpings::help.published_events') }}
-                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
                     <span class="mc-badge">{{ trans('discordpings::help.mc_badge') }}</span>
                 </h3>
                 <p>{!! trans('discordpings::help.published_events_intro') !!}</p>
@@ -725,12 +1055,20 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <h4>{{ trans('discordpings::help.configuration_pap_types') }}</h4>
                 <p>{{ trans('discordpings::help.configuration_pap_types_desc') }}</p>
 
+                <h4>{{ trans('discordpings::help.configuration_send_form') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{{ trans('discordpings::help.configuration_send_form_desc') }}</p>
+
+                <h4>{{ trans('discordpings::help.configuration_ping_requests') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{{ trans('discordpings::help.configuration_ping_requests_desc') }}</p>
+
                 <h4>{{ trans('discordpings::help.configuration_structure_timers') }}</h4>
                 <p>{{ trans('discordpings::help.configuration_structure_timers_desc') }}</p>
 
-                <h4>{{ trans('discordpings::help.configuration_routing_map') }}
-                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
-                </h4>
+                <h4>{{ trans('discordpings::help.configuration_routing_map') }}</h4>
                 <p>{{ trans('discordpings::help.configuration_routing_map_desc') }}</p>
             </div>
         </div>
@@ -740,6 +1078,11 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
             <div class="help-card">
                 <h3><i class="fas fa-th-large"></i> {{ trans('discordpings::help.pages_guide') }}</h3>
                 <p>{{ trans('discordpings::help.pages_guide_intro') }}</p>
+
+                <h4><i class="fas fa-hand-paper"></i> {{ trans('discordpings::help.page_ping_requests') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{{ trans('discordpings::help.page_ping_requests_desc') }}</p>
 
                 <h4><i class="fas fa-paper-plane"></i> {{ trans('discordpings::help.page_send') }}</h4>
                 <p>{{ trans('discordpings::help.page_send_desc') }}</p>
@@ -754,7 +1097,6 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <p>{{ trans('discordpings::help.page_calendar_desc') }}</p>
 
                 <h4><i class="fas fa-bullseye"></i> {{ trans('discordpings::help.page_opportunities') }}
-                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
                     <span class="mc-badge">{{ trans('discordpings::help.mc_badge') }}</span>
                 </h4>
                 <p>{{ trans('discordpings::help.page_opportunities_desc') }}</p>
@@ -771,9 +1113,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <p><i class="fas fa-info-circle"></i> <strong>Requires:</strong> Manage Webhooks permission to access the Settings page.</p>
                 </div>
 
-                <h4><i class="fas fa-stethoscope"></i> {{ trans('discordpings::help.page_diagnostic') }}
-                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
-                </h4>
+                <h4><i class="fas fa-stethoscope"></i> {{ trans('discordpings::help.page_diagnostic') }}</h4>
                 <p>{{ trans('discordpings::help.page_diagnostic_desc') }}</p>
                 <div class="warning-box">
                     <p><i class="fas fa-shield-alt"></i> <strong>Admin-only:</strong> Requires the <strong>Plugin Admin</strong> permission. Intentionally NOT in the sidebar nav to hide troubleshooting clutter from daily ops. Reach via <code>/discord-pings/diagnostic</code>.</p>
@@ -794,6 +1134,12 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <h4>{{ trans('discordpings::help.command_cleanup') }}</h4>
                 <p>{{ trans('discordpings::help.command_cleanup_desc') }}</p>
                 <pre><code>php artisan discordpings:cleanup-history</code></pre>
+
+                <h4>{{ trans('discordpings::help.command_plugin_health') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{{ trans('discordpings::help.command_plugin_health_desc') }}</p>
+                <pre><code>php artisan discordpings:plugin-health --show</code></pre>
 
                 <div class="info-box">
                     <i class="fas fa-info-circle"></i>
@@ -881,6 +1227,18 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <p>{{ trans('discordpings::help.permissions_scenarios_desc') }}</p>
 
                 <div class="feature-grid">
+                    <div class="feature-item" style="border-left: 4px solid #17a2b8;">
+                        <h5><i class="fas fa-hand-paper"></i> Line Member
+                            <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                        </h5>
+                        <p>Flies in fleets and sometimes needs help.</p>
+                        <ul style="margin-bottom: 0;">
+                            <li><code>discordpings.view</code></li>
+                            <li><code>discordpings.line_member</code></li>
+                        </ul>
+                        <p style="margin-top: 0.5rem; font-size: 0.85rem;" class="text-muted">Ping Requests and this Help page, nothing else in the plugin.</p>
+                    </div>
+
                     <div class="feature-item" style="border-left: 4px solid #1abc9c;">
                         <h5><i class="fas fa-user"></i> Solo FC (small corp)</h5>
                         <p>One person runs all ops.</p>
@@ -943,7 +1301,8 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <p>{{ trans('discordpings::help.permissions_reference_desc') }}</p>
 
                 <ul class="permissions-list">
-                    <li><strong>View Discord Pings</strong> (<code>discordpings.view</code>) — {{ trans('discordpings::help.perm_view') }}</li>
+                    <li><strong>View SeAT Broadcast</strong> (<code>discordpings.view</code>) — {{ trans('discordpings::help.perm_view') }}</li>
+                    <li><strong>Line Member</strong> (<code>discordpings.line_member</code>) — {{ trans('discordpings::help.perm_line_member') }}</li>
                     <li><strong>Send Discord Pings</strong> (<code>discordpings.send</code>) — {{ trans('discordpings::help.perm_send') }}</li>
                     <li><strong>Send to Multiple Webhooks</strong> (<code>discordpings.send_multiple</code>) — {{ trans('discordpings::help.perm_send_multiple') }}</li>
                     <li><strong>Manage Webhooks</strong> (<code>discordpings.manage_webhooks</code>) — {{ trans('discordpings::help.perm_manage_webhooks') }}</li>
@@ -962,7 +1321,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
             <div class="help-card">
                 <h3><i class="fas fa-question-circle"></i> {{ trans('discordpings::help.faq') }}</h3>
 
-                @for($i = 1; $i <= 13; $i++)
+                @for($i = 1; $i <= 14; $i++)
                     <div class="faq-item">
                         <div class="faq-question">
                             <span>{{ trans('discordpings::help.faq_q' . $i) }}</span>
@@ -1007,16 +1366,28 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{{ trans('discordpings::help.issue_mentions_not_working_solution1') }}</li>
                     <li>{{ trans('discordpings::help.issue_mentions_not_working_solution2') }}</li>
                     <li>{{ trans('discordpings::help.issue_mentions_not_working_solution3') }}</li>
+                    <li>{{ trans('discordpings::help.issue_mentions_not_working_solution4') }}</li>
                 </ul>
 
-                <h4><i class="fas fa-exclamation-circle text-info"></i> {{ trans('discordpings::help.issue_fc_opps_empty_title') }}
-                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
-                </h4>
+                <h4><i class="fas fa-exclamation-circle text-info"></i> {{ trans('discordpings::help.issue_fc_opps_empty_title') }}</h4>
                 <ul>
                     <li>{{ trans('discordpings::help.issue_fc_opps_empty_solution1') }}</li>
                     <li>{{ trans('discordpings::help.issue_fc_opps_empty_solution2') }}</li>
                     <li>{{ trans('discordpings::help.issue_fc_opps_empty_solution3') }}</li>
                     <li>{{ trans('discordpings::help.issue_fc_opps_empty_solution4') }}</li>
+                </ul>
+
+                <h4><i class="fas fa-exclamation-circle text-info"></i> {{ trans('discordpings::help.issue_requests_missing_title') }}</h4>
+                <ul>
+                    <li>{{ trans('discordpings::help.issue_requests_missing_solution1') }}</li>
+                    <li>{{ trans('discordpings::help.issue_requests_missing_solution2') }}</li>
+                    <li>{{ trans('discordpings::help.issue_requests_missing_solution3') }}</li>
+                </ul>
+
+                <h4><i class="fas fa-exclamation-circle text-info"></i> {{ trans('discordpings::help.issue_requests_no_discord_title') }}</h4>
+                <ul>
+                    <li>{{ trans('discordpings::help.issue_requests_no_discord_solution1') }}</li>
+                    <li>{{ trans('discordpings::help.issue_requests_no_discord_solution2') }}</li>
                 </ul>
             </div>
         </div>
@@ -1057,6 +1428,29 @@ $(document).ready(function() {
         $(this).toggleClass('open');
         $(this).next('.faq-answer').toggleClass('open');
     });
+
+    // A link inside a section that opens another one.
+    $('.help-content').on('click', 'a[data-goto]', function(e) {
+        e.preventDefault();
+        $('.help-nav .nav-link[data-section="' + $(this).data('goto') + '"]').click();
+    });
+
+    // A missing plugin pulses a few times as it comes into view, then stays
+    // marked. A section is hidden until it is picked, so each one waits
+    // until it can be seen.
+    if ('IntersectionObserver' in window) {
+        var pulse = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('eco-pulsing');
+                    pulse.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.5 });
+        document.querySelectorAll('.eco-pulse').forEach(function(el) {
+            pulse.observe(el);
+        });
+    }
 
     // Search
     var searchTimeout;

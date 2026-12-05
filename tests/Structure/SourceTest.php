@@ -1,0 +1,587 @@
+<?php
+
+namespace DiscordPings\Tests\Structure;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Things a mistake in the source would break on a live install that nothing
+ * else catches before then, read from the files themselves.
+ */
+class SourceTest extends TestCase
+{
+    private const ROOT = __DIR__ . '/../../';
+    private const SRC = self::ROOT . 'src/';
+    private const HELP_VIEW = 'src/resources/views/help/index.blade.php';
+
+    /** Everything before this has shipped and can't be renamed, so the naming rules start here. */
+    private const FIRST_RULED_MIGRATION = 20;
+
+    /** @return string[] paths of the files under src/ with this ending */
+    private static function files(string $ending, string $under = ''): array
+    {
+        $found = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::SRC . $under, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (str_ends_with($file->getPathname(), $ending)) {
+                $found[] = $file->getPathname();
+            }
+        }
+        sort($found);
+
+        return $found;
+    }
+
+    /**
+     * Blade reads a directive with \B@\w+, so counting @if and @endif proves
+     * nothing: {{ $h }}h@endif is not a directive, and leaves its @if open.
+     */
+    public function test_every_blade_directive_is_closed_the_way_blade_reads_it(): void
+    {
+        $opens = [
+            'if' => 'endif', 'unless' => 'endunless', 'isset' => 'endisset', 'foreach' => 'endforeach',
+            'forelse' => 'endforelse', 'for' => 'endfor', 'while' => 'endwhile', 'push' => 'endpush',
+        ];
+        $closes = array_flip($opens) + ['endsection' => 'section', 'stop' => 'section', 'endphp' => 'php'];
+
+        foreach (self::files('.blade.php') as $path) {
+            $source = preg_replace('/\{\{--.*?--\}\}/s', '', file_get_contents($path));
+            $source = preg_replace('/\B@php\b(?!\s*\().*?\B@endphp\b/s', '', $source);
+            // A section with its content in the call has nothing to close.
+            $source = preg_replace("/\B@section\(\s*'[^']*'\s*,.*\)\s*$/m", '', $source);
+
+            preg_match_all('/\B@(\w+)/', $source, $matches);
+            $stack = [];
+            foreach ($matches[1] as $directive) {
+                if ($directive === 'section') {
+                    $stack[] = 'section';
+                } elseif (isset($opens[$directive])) {
+                    $stack[] = $directive;
+                } elseif (isset($closes[$directive])) {
+                    $this->assertSame($closes[$directive], array_pop($stack), basename($path) . ": @$directive closes the wrong block");
+                }
+            }
+
+            $this->assertSame([], $stack, basename($path) . ': left open');
+        }
+    }
+
+    /** A script that isn't there fails without a word: the page still loads, just with a 404 and half its look gone. */
+    public function test_every_asset_a_view_links_ships_with_the_plugin(): void
+    {
+        $linked = [];
+        foreach (self::files('.blade.php', 'resources/views') as $path) {
+            preg_match_all("/asset\('vendor\/discordpings\/([^']+)'\)/", file_get_contents($path), $matches);
+            foreach ($matches[1] as $asset) {
+                $linked[$asset] = basename($path);
+            }
+        }
+
+        $this->assertNotEmpty($linked, 'No links found, so this pattern no longer matches how views link assets');
+
+        foreach ($linked as $asset => $view) {
+            $this->assertFileExists(self::SRC . 'resources/assets/' . $asset, "$view links it");
+        }
+    }
+
+    /** The menu and the permission list name their keys in config, not through trans(), and a miss shows as raw text. */
+    public function test_every_language_key_named_in_the_source_exists(): void
+    {
+        $lang = [];
+        foreach (self::files('.php', 'resources/lang/en') as $path) {
+            $lang[basename($path, '.php')] = require $path;
+        }
+
+        foreach (self::files('.php') as $path) {
+            preg_match_all("/(?:\b(?:trans|__)\(\s*|'(?:label|description)'\s*=>\s*)'discordpings::([a-z_]+)\.([a-zA-Z0-9_.]+)'\s*[,)]/", file_get_contents($path), $matches, PREG_SET_ORDER);
+            foreach ($matches as [, $file, $key]) {
+                $value = $lang[$file] ?? null;
+                foreach (explode('.', $key) as $part) {
+                    $value = is_array($value) ? ($value[$part] ?? null) : null;
+                }
+                $this->assertNotNull($value, basename($path) . " names $file.$key, which is not there");
+            }
+        }
+    }
+
+    /** @return string[] the migrations the naming rules apply to, in number order */
+    private static function ruledMigrations(): array
+    {
+        $found = array_filter(
+            self::files('.php', 'database/migrations'),
+            fn ($path) => (int) substr(basename($path), 11, 6) >= self::FIRST_RULED_MIGRATION
+        );
+        usort($found, fn ($a, $b) => substr(basename($a), 11, 6) <=> substr(basename($b), 11, 6));
+
+        return $found;
+    }
+
+    public function test_new_migrations_are_named_classes_matching_their_file(): void
+    {
+        foreach (self::ruledMigrations() as $path) {
+            $source = file_get_contents($path);
+            $suffix = preg_replace('/^\d{4}_\d{2}_\d{2}_\d{6}_/', '', basename($path, '.php'));
+            $class = str_replace(' ', '', ucwords(str_replace('_', ' ', $suffix)));
+
+            $this->assertStringNotContainsString('return new class', $source, basename($path));
+            $this->assertMatchesRegularExpression('/\bclass ' . $class . ' extends Migration\b/', $source, basename($path));
+            $this->assertStringContainsString('discord_ping', $suffix, basename($path) . ' has to name the plugin: migrations share one namespace');
+        }
+    }
+
+    public function test_new_migration_numbers_run_in_order_with_none_repeated(): void
+    {
+        $numbers = array_map(fn ($path) => (int) substr(basename($path), 11, 6), self::ruledMigrations());
+
+        $this->assertSame(range(self::FIRST_RULED_MIGRATION, self::FIRST_RULED_MIGRATION + count($numbers) - 1), $numbers);
+    }
+
+    public function test_index_names_fit_in_what_mysql_allows(): void
+    {
+        foreach (self::ruledMigrations() as $path) {
+            preg_match_all("/'(dp_[a-z0-9_]+)'/", file_get_contents($path), $matches);
+            foreach ($matches[1] as $name) {
+                $this->assertLessThanOrEqual(64, strlen($name), $name);
+            }
+        }
+    }
+
+    /** SeAT's tables are read, never written. Our data lives in our own tables. */
+    public function test_nothing_writes_a_table_that_is_not_the_plugins(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        foreach (self::files('.php') as $path) {
+            preg_match_all("/DB::table\('([a-zA-Z_]+)(?: as \w+)?'\)((?:(?!DB::table|;).)*?)->(insert|insertOrIgnore|insertUsing|insertGetId|update|updateOrInsert|upsert|delete|truncate|increment|decrement)\(/s", file_get_contents($path), $matches, PREG_SET_ORDER);
+            foreach ($matches as [, $table]) {
+                if (!str_starts_with($table, 'discord_')) {
+                    $this->fail(basename($path) . " writes $table");
+                }
+            }
+        }
+    }
+
+    /** A column or an index on SeAT's own tables is SeAT's to add, not ours. */
+    public function test_nothing_changes_a_table_that_is_not_the_plugins(): void
+    {
+        foreach (self::files('.php', 'database/migrations') as $path) {
+            $source = file_get_contents($path);
+
+            preg_match_all("/Schema::(?:create|table|drop|dropIfExists|rename)\(\s*'([a-zA-Z_]+)'/", $source, $named);
+            preg_match_all('/\b(?:ALTER TABLE|CREATE (?:UNIQUE )?INDEX \S+ ON|DROP TABLE(?: IF EXISTS)?)\s+`?([a-zA-Z_]+)/i', $source, $statements);
+
+            foreach (array_merge($named[1], $statements[1]) as $table) {
+                $this->assertStringStartsWith('discord_', $table, basename($path));
+            }
+        }
+
+        foreach (self::files('.php') as $path) {
+            if (!str_contains(str_replace('\\', '/', $path), 'database/migrations')) {
+                $this->assertDoesNotMatchRegularExpression('/Schema::(create|table|drop|dropIfExists|rename)\(/', file_get_contents($path), basename($path) . ' changes a schema outside a migration');
+            }
+        }
+    }
+
+    public function test_every_command_is_registered(): void
+    {
+        $provider = file_get_contents(self::SRC . 'DiscordPingsServiceProvider.php');
+
+        foreach (glob(self::SRC . 'Console/Commands/*.php') as $path) {
+            $this->assertStringContainsString(basename($path, '.php') . '::class', $provider, basename($path));
+        }
+    }
+
+    /** A command that narrows one of these is a fatal when the class loads, and php -l can't see that. */
+    public function test_no_command_narrows_a_method_symfony_declares_public(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $taken = [
+            'run', 'execute', 'initialize', 'interact', 'configure', 'handle',
+            'getName', 'setName', 'getHelp', 'setHelp', 'getDescription', 'setDescription',
+            'isEnabled', 'getDefinition', 'setDefinition', 'getApplication', 'setApplication',
+            'addOption', 'addArgument', 'getSynopsis', 'mergeApplicationDefinition',
+            'ask', 'confirm', 'choice', 'secret', 'call', 'callSilent',
+            'option', 'options', 'argument', 'arguments', 'line', 'info', 'warn', 'error', 'comment', 'table',
+        ];
+
+        foreach (glob(self::SRC . 'Console/Commands/*.php') as $path) {
+            preg_match_all('/^\s*(private|protected)\s+(?:static\s+)?function\s+(\w+)\s*\(/m', file_get_contents($path), $matches, PREG_SET_ORDER);
+            foreach ($matches as [, $visibility, $method]) {
+                if (in_array($method, $taken, true)) {
+                    $this->fail(basename($path) . ": $visibility function $method() narrows a method Symfony declares public");
+                }
+            }
+        }
+    }
+
+    public function test_the_docs_cover_every_command_and_name_none_that_is_gone(): void
+    {
+        $known = [];
+        foreach (glob(self::SRC . 'Console/Commands/*.php') as $path) {
+            $this->assertSame(1, preg_match("/signature = 'discordpings:([a-z-]+)/", file_get_contents($path), $signature), basename($path));
+            $known[] = $signature[1];
+        }
+
+        foreach (['README.md', self::HELP_VIEW] as $file) {
+            $docs = file_get_contents(self::ROOT . $file);
+
+            foreach ($known as $command) {
+                $this->assertStringContainsString("discordpings:$command", $docs, "$file leaves out $command");
+            }
+
+            preg_match_all('/discordpings:([a-z-]+)/', $docs, $named);
+            foreach (array_unique($named[1]) as $command) {
+                $this->assertContains($command, $known, "$file names $command, which is not a command");
+            }
+        }
+    }
+
+    /** A package name with a branch in it stops working the day the branch goes, and people copy what the docs say. */
+    public function test_the_docs_name_the_package_and_no_branch(): void
+    {
+        foreach (['README.md', 'CHANGELOG.md', self::HELP_VIEW] as $file) {
+            $this->assertDoesNotMatchRegularExpression('/seat-discord-pings:dev|dev-dev-|dev-2\.0/', file_get_contents(self::ROOT . $file), $file);
+        }
+    }
+
+    /** An address made by hand can send a list, and casting one to text is a 500. */
+    public function test_no_query_value_is_cast_to_text_directly(): void
+    {
+        foreach (self::files('.php') as $path) {
+            $this->assertStringNotContainsString('(string) $request->query(', file_get_contents($path), basename($path));
+        }
+    }
+
+    /** sendPing publishes pings.broadcast.sent, and HR Manager gives the FC badge off those. */
+    public function test_the_request_sender_never_goes_through_send_ping(): void
+    {
+        $source = file_get_contents(self::SRC . 'Services/PingRequests/PingRequestSender.php');
+
+        $this->assertStringNotContainsString('->sendPing(', $source);
+        $this->assertStringNotContainsString('SendPingJob', $source);
+        $this->assertStringNotContainsString('BroadcastEventPublisher', $source);
+    }
+
+    public function test_every_member_route_needs_line_member(): void
+    {
+        $routes = file_get_contents(self::SRC . 'Http/routes.php');
+
+        $total = preg_match_all("/'PingRequestController@\w+'/", $routes);
+        $gated = preg_match_all("/'PingRequestController@\w+'\)\s*->name\('[a-z.-]+'\)\s*->middleware\('can:discordpings\.line_member'\)/", $routes);
+
+        $this->assertGreaterThan(0, $total);
+        $this->assertSame($total, $gated);
+    }
+
+    /** Deleting every button at once is one request, so the button settings can't have a single route left open. */
+    public function test_every_button_setting_needs_manage_webhooks(): void
+    {
+        $routes = file_get_contents(self::SRC . 'Http/routes.php');
+
+        $total = preg_match_all("/'PingRequestButtonController@\w+'/", $routes);
+        $gated = preg_match_all("/'PingRequestButtonController@\w+'\)\s*->name\('[a-z.-]+'\)\s*->middleware\('can:discordpings\.manage_webhooks'\)/", $routes);
+
+        $this->assertGreaterThan(0, $total);
+        $this->assertSame($total, $gated);
+    }
+
+    /** Resend posts as an FC broadcast, which is the one thing a member's request must never become. */
+    public function test_a_ping_request_can_never_be_resent(): void
+    {
+        foreach (['history/index.blade.php', 'history/show.blade.php'] as $view) {
+            $source = file_get_contents(self::SRC . 'resources/views/' . $view);
+            $this->assertSame(
+                preg_match_all("/route\('discordpings\.history\.resend'/", $source),
+                preg_match_all("/isMemberRequest\(\)\)\s*<form method=\"POST\" action=\"\{\{ route\('discordpings\.history\.resend'/", $source),
+                $view . ' offers Resend without checking for a ping request'
+            );
+        }
+
+        $controller = file_get_contents(self::SRC . 'Http/Controllers/HistoryController.php');
+        $resend = substr($controller, strpos($controller, 'function resend'));
+        $this->assertMatchesRegularExpression(
+            '/if \(\$history->isMemberRequest\(\)\) \{\s*return redirect\(\)->back\(\)->with\(\'error\'.*SendPingJob::dispatch/s',
+            $resend,
+            'HistoryController::resend has to refuse a ping request before it queues anything'
+        );
+    }
+
+    /** The Calendar and an FC's recent list are about broadcasts. A member shouting for help would only be noise there. */
+    public function test_ping_requests_stay_off_the_calendar_and_the_recent_list(): void
+    {
+        $queries = [
+            'ScheduledController.php' => "PingHistory::with(['webhook', 'user'])",
+            'PingController.php' => "PingHistory::where('user_id', auth()->id())",
+        ];
+
+        foreach ($queries as $file => $start) {
+            $source = file_get_contents(self::SRC . 'Http/Controllers/' . $file);
+            $this->assertStringContainsString($start, $source, $file . ' no longer reads history this way');
+            $this->assertStringContainsString('->broadcasts()', substr($source, strpos($source, $start), 120), $file . ' lets ping requests in');
+        }
+    }
+
+    /** Form-up and the link in Discord carry the request's id or ref, so neither may open one the FC couldn't see on the board. */
+    public function test_form_up_opens_a_request_only_through_the_board(): void
+    {
+        $controller = file_get_contents(self::SRC . 'Http/Controllers/PingController.php');
+
+        $this->assertStringContainsString("RequestBoard::find(\$user, \$request->input('ping_request_id'))", $controller);
+        $this->assertStringContainsString("RequestBoard::findByRef(\$user, \$request->input('request'))", $controller);
+        $this->assertSame(1, substr_count($controller, "input('ping_request_id')"), 'PingController reads the request id somewhere the board does not check');
+        $this->assertSame(1, substr_count($controller, "input('request')"), 'PingController reads the ref somewhere the board does not check');
+
+        // The board, Form-up and the link all leave out what never reached Discord.
+        $board = file_get_contents(self::SRC . 'Services/PingRequests/RequestBoard.php');
+        $this->assertSame(1, substr_count($board, "->where('status', 'sent')"));
+        $this->assertSame(3, substr_count($board, 'self::open()'), 'Something in RequestBoard reads requests without the board\'s rule');
+    }
+
+    /** The hidden field that says what a broadcast answers is the browser's word, so it's checked against the board on every save. */
+    public function test_a_broadcast_answers_a_request_only_through_the_board(): void
+    {
+        $send = file_get_contents(self::SRC . 'Http/Controllers/PingController.php');
+        $this->assertStringContainsString("unset(\$validated['answers_request']);", $send);
+        $this->assertStringContainsString("RequestBoard::find(auth()->user(), \$request->input('answers_request'))", $send);
+        $this->assertSame(2, substr_count($send, 'withAnsweredRequest($request, '), 'A send path keeps answers_request without the board checking it');
+
+        $scheduled = file_get_contents(self::SRC . 'Http/Controllers/ScheduledController.php');
+        $this->assertStringContainsString("RequestBoard::find(auth()->user(), \$validated['answers_request'])", $scheduled);
+        $this->assertSame(1, substr_count($scheduled, "\$fields['answers_request'] = (int) \$validated['answers_request'];"));
+    }
+
+    /** Send, Schedule and Templates share one set of boxes, so a field added to one can't go missing from the others. */
+    public function test_every_broadcast_form_uses_the_shared_boxes(): void
+    {
+        foreach (['send', 'scheduled/create', 'scheduled/edit', 'templates/create', 'templates/edit'] as $page) {
+            $view = file_get_contents(self::SRC . 'resources/views/' . $page . '.blade.php');
+
+            foreach (['broadcast-main', 'broadcast-optional', 'broadcast-scripts'] as $partial) {
+                $this->assertStringContainsString("@include('discordpings::partials." . $partial . "'", $view, $page . ' is missing ' . $partial);
+            }
+
+            $this->assertStringNotContainsString('<textarea', $view, $page . ' has a message box of its own');
+        }
+    }
+
+    /** FC Opportunities is read through Manager Core, so the menu shows it whenever MC is there and never when it isn't. */
+    public function test_fc_opportunities_shows_only_with_manager_core(): void
+    {
+        $menu = file_get_contents(self::SRC . 'Config/Menu/package.sidebar.php');
+
+        $this->assertStringContainsString("class_exists('\\ManagerCore\\Services\\EventBus')", $menu);
+        $this->assertStringNotContainsString('StructureManager', $menu);
+        $this->assertStringNotContainsString('MiningManager', $menu);
+    }
+
+    /**
+     * Lines of each validate() call inside a try whose first catch isn't
+     * ValidationException. A catch-all there turns a refused field into
+     * "please check logs", and the form never hears what was wrong.
+     *
+     * @return int[]
+     */
+    private static function validationsSwallowed(string $source): array
+    {
+        $tokens = array_values(array_filter(token_get_all($source), fn ($t) => ! is_array($t) || ! in_array($t[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)));
+        $names = [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED];
+        $blocks = [];
+        $opens = null;
+        $tries = 0;
+        $inside = [];
+        $firstCatch = [];
+
+        foreach ($tokens as $i => $token) {
+            $kind = is_array($token) ? $token[0] : $token;
+
+            if ($kind === T_TRY || $kind === T_FUNCTION) {
+                $opens = $kind;
+            } elseif ($kind === '{' || $kind === T_CURLY_OPEN || $kind === T_DOLLAR_OPEN_CURLY_BRACES) {
+                $blocks[] = $kind === '{' && $opens !== null ? [$opens, $opens === T_TRY ? ++$tries : 0] : [null, 0];
+                $opens = null;
+            } elseif ($kind === '}') {
+                [$opener, $try] = array_pop($blocks);
+                $next = $tokens[$i + 1] ?? null;
+                if ($opener === T_TRY && is_array($next) && $next[0] === T_CATCH && is_array($tokens[$i + 3] ?? null) && in_array($tokens[$i + 3][0], $names, true)) {
+                    $firstCatch[$try] = ltrim($tokens[$i + 3][1], '\\');
+                }
+            } elseif (($kind === T_OBJECT_OPERATOR || $kind === T_NULLSAFE_OBJECT_OPERATOR) && is_array($tokens[$i + 1] ?? null) && $tokens[$i + 1][1] === 'validate' && ($tokens[$i + 2] ?? null) === '(') {
+                for ($b = count($blocks) - 1; $b >= 0 && $blocks[$b][0] !== T_FUNCTION; $b--) {
+                    if ($blocks[$b][0] === T_TRY) {
+                        $inside[] = [$token[2], $blocks[$b][1]];
+                        break;
+                    }
+                }
+            }
+        }
+
+        $swallowed = [];
+        foreach ($inside as [$line, $try]) {
+            if (! in_array($firstCatch[$try] ?? '', ['ValidationException', 'Illuminate\Validation\ValidationException'], true)) {
+                $swallowed[] = $line;
+            }
+        }
+
+        return $swallowed;
+    }
+
+    public function test_the_validation_check_finds_what_it_should(): void
+    {
+        $method = fn (string $body) => self::validationsSwallowed("<?php class C { public function f(\$request) {\n" . $body . "\n} }");
+
+        $this->assertSame([3], $method("try {\n\$request->validate([]);\n} catch (\\Exception \$e) {}"));
+        $this->assertSame([3], $method("try {\n\$v = \$request->validate([]);\nif (\$v) { \$x = \"{\$v['a']}\"; }\n} catch (\\Throwable \$e) {} catch (ValidationException \$e) {}"));
+        $this->assertSame([], $method("try {\n\$request->validate([]);\n} catch (ValidationException \$e) {\nthrow \$e;\n} catch (\\Exception \$e) {}"));
+        $this->assertSame([], $method("try { \$a = 1; } catch (\\Exception \$e) {}\n\$request->validate([]);"));
+        $this->assertSame([], $method("try {\n\$f = function (\$r) { return \$r->validate([]); };\n} catch (\\Exception \$e) {}"));
+    }
+
+    /** Laravel sends a refused field back to the form with what was typed; a catch-all in the way hides why. */
+    public function test_a_refused_field_reaches_the_form(): void
+    {
+        $checked = 0;
+        foreach (self::files('.php', 'Http/Controllers') as $path) {
+            $source = file_get_contents($path);
+            $checked += substr_count($source, '->validate(');
+            $this->assertSame([], self::validationsSwallowed($source), basename($path) . ' swallows validation on these lines');
+        }
+
+        $this->assertGreaterThan(10, $checked);
+    }
+
+    /** What sits between the bracket at $open and the one closing it, skipping brackets inside strings. */
+    private static function bracketed(string $source, int $open): string
+    {
+        $depth = 0;
+        $quote = null;
+        for ($i = $open, $length = strlen($source); $i < $length; $i++) {
+            $character = $source[$i];
+            if ($quote !== null) {
+                if ($character === '\\') {
+                    $i++;
+                } elseif ($character === $quote) {
+                    $quote = null;
+                }
+                continue;
+            }
+            if ($character === '"' || $character === "'") {
+                $quote = $character;
+            } elseif ($character === '(') {
+                $depth++;
+            } elseif ($character === ')' && --$depth === 0) {
+                return substr($source, $open + 1, $i - $open - 1);
+            }
+        }
+
+        return substr($source, $open + 1);
+    }
+
+    /**
+     * The calendar's event window is filled from what people typed: the fields,
+     * the message, the webhook's name. Handed to .html(), or glued onto markup,
+     * any of them runs for whoever opens the event. A value that only picks
+     * between fixed strings is fine.
+     *
+     * @return string[] each place an event value is read as HTML
+     */
+    private static function eventValuesReadAsHtml(string $script): array
+    {
+        $found = [];
+        $offset = 0;
+        while (($at = strpos($script, '.html(', $offset)) !== false) {
+            $argument = self::bracketed($script, $at + strlen('.html'));
+            if (preg_match('/props\.\w+(?!\w|\s*\?)/', $argument)) {
+                $found[] = '.html(' . $argument . ')';
+            }
+            $offset = $at + 1;
+        }
+
+        $markup = '(?:\'[^\'\n]*<[^\'\n]*\'|"[^"\n]*<[^"\n]*")';
+        preg_match_all('/' . $markup . '\s*\+\s*props\.|props\.[\w.\[\]]+\s*\+\s*(?:\'[^\'\n]*<|"[^"\n]*<)/', $script, $glued);
+
+        return array_merge($found, $glued[0]);
+    }
+
+    public function test_the_calendar_check_finds_what_it_should(): void
+    {
+        foreach ([
+            "\$('#w').html(props.webhook);",
+            "\$('#t').html('<i></i> ' + props.title);",
+            "html += '<div class=\"value\">' + props.fields[key] + '</div>';",
+            "var line = props.message + '<br>';",
+            "\$('#w').html(\"<b>\" + (props.isActive ? props.webhook : 'none'));",
+        ] as $broken) {
+            $this->assertNotSame([], self::eventValuesReadAsHtml($broken), $broken);
+        }
+
+        foreach ([
+            "\$('#t').html('<i class=\"fas fa-clock\"></i> ' + (props.isHistory ? 'Manual Broadcast' : 'Scheduled Broadcast'));",
+            "\$('<span/>', { 'class': 'badge', 'text': props.webhook }).css('background-color', props.webhookColor);",
+            "\$('#m').text(props.message);",
+            "\$('#x').html(')' + '<b>fixed</b>'); \$('#y').text(props.message);",
+        ] as $fine) {
+            $this->assertSame([], self::eventValuesReadAsHtml($fine), $fine);
+        }
+    }
+
+    /**
+     * A view that builds a link with url() instead of route() gets no check
+     * from Laravel: a wrong prefix only shows as a 404 when someone clicks it.
+     *
+     * @return string[] each url() path that no route of the plugin starts with
+     */
+    private static function linksToNowhere(string $views, string $routes): array
+    {
+        preg_match("/'prefix'\s*=>\s*'([^']+)'/", $routes, $prefix);
+        preg_match_all("/Route::(?:get|post|put|patch|delete)\(\s*'\/?([^']*)'/", $routes, $uris);
+        preg_match_all('/\burl\(\s*([\'"])([^\'"]+)\1/', $views, $links);
+
+        $nowhere = [];
+        foreach ($links[2] as $link) {
+            $known = str_starts_with($link, $prefix[1] . '/');
+            if ($known) {
+                // Up to the first placeholder, matched by whole path segments, so "schedule" isn't "scheduled".
+                $start = rtrim(explode('__', substr($link, strlen($prefix[1]) + 1))[0], '/');
+                $known = (bool) array_filter($uris[1], fn (string $uri) => $uri === $start || str_starts_with($uri, $start . '/'));
+            }
+            if (! $known) {
+                $nowhere[] = $link;
+            }
+        }
+
+        return $nowhere;
+    }
+
+    public function test_the_link_check_finds_what_it_should(): void
+    {
+        $routes = "Route::group(['prefix' => 'discord-pings'], function () {\nRoute::get('/scheduled/{id}/edit', 'C@e');\nRoute::post('/requests/{id}/press', 'C@p');\n});";
+
+        $this->assertSame(['discordpings/scheduled'], self::linksToNowhere("'{{ url(\"discordpings/scheduled\") }}/' + id + '/edit'", $routes));
+        $this->assertSame(['discord-pings/schedule'], self::linksToNowhere("@json(url('discord-pings/schedule'))", $routes), 'a path no route has');
+        $this->assertSame([], self::linksToNowhere("'{{ url(\"discord-pings/scheduled\") }}/' + id + '/edit' @json(url('discord-pings/requests/__ID__/press'))", $routes));
+    }
+
+    public function test_every_link_a_view_builds_by_hand_has_a_route(): void
+    {
+        $routes = file_get_contents(self::SRC . 'Http/routes.php');
+        $checked = 0;
+        foreach (array_merge(self::files('.blade.php', 'resources/views'), self::files('.js', 'resources/assets/js')) as $path) {
+            if (str_contains($path, 'vendor')) {
+                continue;
+            }
+            $source = file_get_contents($path);
+            $checked += preg_match_all('/\burl\(\s*[\'"]/', $source);
+            $this->assertSame([], self::linksToNowhere($source, $routes), basename($path) . ' links where no route is');
+        }
+
+        $this->assertGreaterThan(15, $checked);
+    }
+
+    public function test_the_calendar_puts_what_was_typed_in_as_text(): void
+    {
+        $script = file_get_contents(self::SRC . 'resources/views/scheduled/calendar.blade.php');
+
+        $this->assertStringContainsString('#eventFieldsContainer', $script);
+        $this->assertSame([], self::eventValuesReadAsHtml($script));
+    }
+}

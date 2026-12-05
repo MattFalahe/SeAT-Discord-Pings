@@ -502,6 +502,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li>{!! trans('discordpings::help.recent_changes_answers') !!}</li>
                     <li>{!! trans('discordpings::help.recent_changes_broadcast_form') !!}</li>
                     <li>{!! trans('discordpings::help.recent_changes_member_mentions') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_mass_mentions') !!}</li>
                     <li>{!! trans('discordpings::help.recent_changes_fc_opportunities') !!}</li>
                     <li>{!! trans('discordpings::help.recent_changes_plugin_health') !!}</li>
                     <li>{!! trans('discordpings::help.recent_changes_sm_permissions') !!}</li>
@@ -1054,6 +1055,11 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
 
                 <h4>{{ trans('discordpings::help.configuration_pap_types') }}</h4>
                 <p>{{ trans('discordpings::help.configuration_pap_types_desc') }}</p>
+
+                <h4>{{ trans('discordpings::help.configuration_mass_mentions') }}
+                    <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>
+                </h4>
+                <p>{{ trans('discordpings::help.configuration_mass_mentions_desc') }}</p>
 
                 <h4>{{ trans('discordpings::help.configuration_send_form') }}
                     <span class="v2-badge v2-badge-inline">{{ trans('discordpings::help.v2_badge') }}</span>

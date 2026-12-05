@@ -17,6 +17,7 @@ use DiscordPings\Models\PluginSetting;
 use DiscordPings\Helpers\DiscordHelper;
 use DiscordPings\Services\BroadcastEventPublisher;
 use DiscordPings\Services\BroadcastForm;
+use DiscordPings\Services\MassMentions;
 use DiscordPings\Services\MemberMentions;
 use DiscordPings\Services\DiscordUserResolver;
 use DiscordPings\Services\PingRequests\RequestBoard;
@@ -144,7 +145,7 @@ class ScheduledController extends Controller
                 'comms' => 'nullable|string|max:200',
                 'doctrine' => 'nullable|string|max:200',
                 'doctrine_id' => 'nullable|integer',
-                'mention_type' => 'nullable|string|in:none,everyone,here,role,custom',
+                'mention_type' => ['nullable', 'string', 'in:none,everyone,here,role,custom', MassMentions::rule()],
                 'role_mention' => 'nullable|exists:discord_roles,id',
                 'channel_link' => 'nullable|exists:discord_channels,id',
                 'custom_mention' => 'nullable|string|max:' . MemberMentions::MAX_LENGTH,
@@ -375,7 +376,7 @@ class ScheduledController extends Controller
                 'comms'            => 'nullable|string|max:200',
                 'doctrine'         => 'nullable|string|max:200',
                 'doctrine_id'      => 'nullable|integer',
-                'mention_type'     => 'nullable|string|in:none,everyone,here,role,custom',
+                'mention_type'     => ['nullable', 'string', 'in:none,everyone,here,role,custom', MassMentions::rule()],
                 'role_mention'     => 'nullable|exists:discord_roles,id',
                 'channel_link'     => 'nullable|exists:discord_channels,id',
                 'custom_mention'   => 'nullable|string|max:' . MemberMentions::MAX_LENGTH,

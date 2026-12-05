@@ -5,6 +5,7 @@
     $pickerSourceColours = ['discord-roles-table' => '#28a745', 'seat-connector' => '#3498db', 'warlof-discord' => '#95a5a6'];
     $sectionBoxes = \DiscordPings\Services\PingRequests\Sections::BOXES;
     $sectionStartingPoints = \DiscordPings\Services\PingRequests\Sections::STARTING_POINTS;
+    $massOff = \DiscordPings\Services\MassMentions::off();
 @endphp
 
 @push('head')
@@ -382,8 +383,8 @@
                                 <select class="form-control js-prb-answer" id="prb_answer_mention_type" name="answer_defaults[mention_type]" data-key="mention_type">
                                     <option value="">No default</option>
                                     <option value="none">No Mention</option>
-                                    <option value="everyone">@everyone</option>
-                                    <option value="here">@here</option>
+                                    <option value="everyone">@everyone{{ in_array('everyone', $massOff, true) ? ' (switched off)' : '' }}</option>
+                                    <option value="here">@here{{ in_array('here', $massOff, true) ? ' (switched off)' : '' }}</option>
                                     <option value="role">Discord Role</option>
                                     <option value="custom">Custom</option>
                                 </select>

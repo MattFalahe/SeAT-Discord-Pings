@@ -15,6 +15,13 @@
     $mentionHelp = $linkedAccounts
         ? 'Type @ and a member\'s main, server nickname or Discord name, pick them from the list, or paste their Discord user ID. Several can go in one box.'
         : 'To ping a member, paste their Discord user ID: with Developer Mode on in Discord, right-click their name and pick Copy User ID. A typed @name pings nobody without SeAT Connector.';
+    $massOff = \DiscordPings\Services\MassMentions::off();
+    $massOn = array_values(array_diff([\DiscordPings\Services\MassMentions::EVERYONE, \DiscordPings\Services\MassMentions::HERE], $massOff));
+    $massOffNote = $massOff === [] ? '' : \DiscordPings\Services\MassMentions::label($massOff) . (count($massOff) > 1 ? ' are' : ' is') . ' switched off in Settings.';
+    $mentionOptions = array_diff_key(['none' => 'No Mention', 'everyone' => '@everyone', 'here' => '@here', 'role' => 'Discord Role', 'custom' => 'Custom'], array_flip($massOff));
+    $customPlaceholder = $linkedAccounts
+        ? '@Main Name, @discord_name or a Discord user ID'
+        : 'A Discord user ID' . ($massOn === [] ? '' : ', or ' . \DiscordPings\Services\MassMentions::label($massOn));
 @endphp
 
 <div class="form-group" id="singleWebhookDiv">
@@ -83,12 +90,13 @@
 <div class="form-group">
     <label for="mentionType">Mentions</label>
     <select name="mention_type" class="form-control" id="mentionType">
-        <option value="none">No Mention</option>
-        <option value="everyone">@everyone</option>
-        <option value="here">@here</option>
-        <option value="role">Discord Role</option>
-        <option value="custom">Custom</option>
+        @foreach ($mentionOptions as $mentionValue => $mentionLabel)
+            <option value="{{ $mentionValue }}">{{ $mentionLabel }}</option>
+        @endforeach
     </select>
+    @if ($massOffNote !== '')
+        <small class="form-text text-muted"><i class="fas fa-ban"></i> {{ $massOffNote }}</small>
+    @endif
 </div>
 
 <div class="form-group" id="roleMentionDiv" style="display: none;">
@@ -106,7 +114,7 @@
     <div class="bf-mention-row">
         <input type="text" name="custom_mention" id="customMention" class="form-control" autocomplete="off"
                maxlength="{{ \DiscordPings\Services\MemberMentions::MAX_LENGTH }}"
-               placeholder="{{ $linkedAccounts ? '@Main Name, @discord_name or a Discord user ID' : 'A Discord user ID, or @everyone and @here' }}">
+               placeholder="{{ $customPlaceholder }}">
         @if ($memberPicker)
             <button type="button" class="btn btn-sm btn-pings-secondary text-nowrap" id="memberPickerToggle"
                     aria-expanded="false" aria-controls="memberPicker">

@@ -591,6 +591,12 @@
                 lines.push(hintLine('fa-bell', 'text-success', 'Pings ' + result.pings.join(', ') + '.'));
             }
 
+            if (result.off) {
+                var several = result.off.indexOf(' and ') !== -1;
+                lines.push(hintLine('fa-ban', 'text-danger', result.off + (several ? ' are' : ' is') +
+                    ' switched off in Settings. Take ' + (several ? 'them' : 'it') + ' out to send.'));
+            }
+
             if (result.ambiguous && result.ambiguous.length) {
                 lines.push(hintLine('fa-exclamation-triangle', 'text-warning', 'More than one linked account goes by ' +
                     result.ambiguous.join(', ') + ', so it pings nobody. Pick the one you mean from the list.'));

@@ -219,6 +219,11 @@ Route::group([
         ->name('discordpings.config.send-defaults')
         ->middleware('can:discordpings.manage_webhooks');
 
+    // Whether a broadcast may ping @everyone and @here
+    Route::post('/config/mass-mentions', 'DiscordConfigController@updateMassMentions')
+        ->name('discordpings.config.mass-mentions')
+        ->middleware('can:discordpings.manage_webhooks');
+
     // Structure Timer integration settings
     Route::post('/config/structure-timers', 'DiscordConfigController@updateStructureTimerSettings')
         ->name('discordpings.config.structure-timers')

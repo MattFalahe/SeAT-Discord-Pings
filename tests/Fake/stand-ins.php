@@ -66,6 +66,11 @@ namespace Illuminate\Database\Eloquent {
         /** Every list query blows up with this while it's set. */
         public static ?\Throwable $failQueryWith = null;
 
+        public static function query(): FakeQuery
+        {
+            return new FakeQuery(static::class);
+        }
+
         public static function where(...$arguments): FakeQuery
         {
             return (new FakeQuery(static::class))->where(...$arguments);
@@ -516,6 +521,19 @@ namespace {
         function trans($key)
         {
             return 'Translated ' . $key;
+        }
+    }
+
+    // What the form sent, as request()->input() reads it.
+    if (!function_exists('request')) {
+        function request()
+        {
+            return new class {
+                public function input($key, $default = null)
+                {
+                    return $GLOBALS['FAKE_REQUEST'][$key] ?? $default;
+                }
+            };
         }
     }
 

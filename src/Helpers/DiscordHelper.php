@@ -7,6 +7,7 @@ use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\RequestException;
 use DiscordPings\Models\PingHistory;
 use DiscordPings\Services\BroadcastEventPublisher;
+use DiscordPings\Services\MassMentions;
 use DiscordPings\Services\MemberMentions;
 use DiscordPings\Services\PingRequests\ErrorText;
 use DiscordPings\Services\PingRequests\RequestAnswers;
@@ -226,8 +227,10 @@ class DiscordHelper
 
         // Add username and avatar
         $payload['username'] = config('discordpings.app_name', 'SeAT Broadcast');
-        
-        return $payload;
+
+        // The forms already refuse a switched-off @everyone or @here. This catches a
+        // broadcast scheduled before it went off: it still goes out, without the ping.
+        return MassMentions::apply($payload, MassMentions::off());
     }
 
     /**

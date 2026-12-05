@@ -32,6 +32,7 @@ SeAT Broadcast works perfectly fine standalone — without Manager Core installe
 - ✍️ **Formatting bar** on every message box, with a **Discord time** picker that turns an EVE or local time into a timestamp everyone reads in their own time zone
 - 💡 **Suggestions as you type** — your own characters for FC Name, systems and the spots in them for Formup Location, and what you've typed before for Comms and Doctrine
 - 🧾 **Send form defaults** — Settings > Send Form starts Send and Schedule empty or from your defaults, with the FC name as the sender's main
+- 🔕 **@everyone and @here switches** — turn either off in Settings > Send Form and no broadcast pings it, a scheduled one included
 - 🧪 **Webhook testing** before going live
 - 🧹 **Bulk-clear** inactive scheduled pings older than 7 or 30 days (Fleet Coordinator tier only)
 - 🔐 **Webhook URLs encrypted at rest** + TLS verification on every Discord send
@@ -124,7 +125,7 @@ The Help & Documentation page inside the plugin has a **Permissions** section wi
 | Discord Channels | Pre-registered channels for inline `#channel` links |
 | Staging Locations | Pre-registered staging spots for quick formup-location selection |
 | PAP Types | Configurable PAP categories (Strategic / Peacetime / CTA seeded by default) |
-| Send Form | Whether Send and Schedule start empty or from defaults, the defaults for every box but the message, and whether the FC name starts as the sender's main |
+| Send Form | Whether broadcasts may ping @everyone and @here, whether Send and Schedule start empty or from defaults, the defaults for every box but the message, and whether the FC name starts as the sender's main |
 | Ping Requests | The buttons line members can press: type, webhook, role to ping, sections and their boxes, cooldown, limits by Broadcast permission, corporation or alliance, and what an FC's answer starts from |
 | Structure Timers | Master toggles for pre-event alerts (structure + mining), default formup lead time, MC / SM / MM detection badges |
 | Routing Map | Read-only snapshot of which webhooks will fire for each event right now, with corp scope + master switch state |

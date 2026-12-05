@@ -441,6 +441,8 @@ class DiagnosticController extends Controller
         $rows[] = ['key' => 'structure_alerts_enabled (DB)',      'value' => PluginSetting::getBool('structure_alerts_enabled', true) ? 'true' : 'false', 'default' => 'true', 'source' => 'discord_settings table', 'note' => 'Structure-timer master pings toggle (UI editable on Settings > Structure Timers)'];
         $rows[] = ['key' => 'mining_alerts_enabled (DB)',         'value' => PluginSetting::getBool('mining_alerts_enabled', true) ? 'true' : 'false',    'default' => 'true', 'source' => 'discord_settings table', 'note' => 'Mining-extraction master alerts toggle (UI editable on Settings > Structure Timers)'];
         $rows[] = ['key' => 'formup_offset_minutes (DB override)', 'value' => PluginSetting::getValue('formup_offset_minutes', '(inherits config)'),     'default' => 'inherits config', 'source' => 'discord_settings table', 'note' => 'UI override on Settings > Structure Timers tab'];
+        $rows[] = ['key' => 'allow_everyone_mention (DB)',        'value' => PluginSetting::getBool('allow_everyone_mention', true) ? 'true' : 'false',   'default' => 'true', 'source' => 'discord_settings table', 'note' => 'Whether a broadcast may ping @everyone (Settings > Send Form)'];
+        $rows[] = ['key' => 'allow_here_mention (DB)',            'value' => PluginSetting::getBool('allow_here_mention', true) ? 'true' : 'false',       'default' => 'true', 'source' => 'discord_settings table', 'note' => 'Whether a broadcast may ping @here (Settings > Send Form)'];
 
         return $rows;
     }

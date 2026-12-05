@@ -9,7 +9,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 **Call for Help.** Line members get their own way into the plugin. You set up buttons in Settings ("Help, I'm tackled", "I want a mining fleet"), each with a webhook and a role to ping, and anyone holding the new **Line Member** permission presses one from the new **Ping Requests** page. The message reaches Discord with the sender's SeAT main character and corporation, plus their Discord name when seat-connector is installed and the account is linked, because the character in trouble can be any alt. FCs answer a request from a link in its Discord message, and everyone can see who did.
 
-**Backwards compatible.** Three new tables, a column on one of them, a switch on the webhooks table and one new permission. Nothing that exists is changed or rewritten, no role loses anything, and nobody gets the page until you hand out the permission. No button posts anywhere until you give it a webhook and switch it on. The Send form starts empty, as before, until you switch on its defaults. No webhook gets Plugin Health reports until you tick it.
+**Backwards compatible.** Three new tables, a column on one of them, a switch on the webhooks table and one new permission. Nothing that exists is changed or rewritten, no role loses anything, and nobody gets the page until you hand out the permission. No button posts anywhere until you give it a webhook and switch it on. The Send form starts empty, as before, until you switch on its defaults. No webhook gets Plugin Health reports until you tick it. @everyone and @here stay allowed until you switch one off.
 
 ### 🎉 New Features
 
@@ -67,6 +67,12 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - The box takes 300 characters instead of 100, room for about a dozen members
 - Without seat-connector a pasted user ID still pings, and the box says so
 
+**🔕 Switching off @everyone and @here**
+- Settings > Send Form has a switch for each, **Allow @everyone** and **Allow @here**. Both are on until you change them
+- Switched off, Send, Schedule and the template pages stop offering it and refuse it typed into Custom Mention. A template that used it opens with No Mention, and a line under Mentions says what's off
+- A broadcast scheduled before the switch went off still goes out on time, without that ping. Discord is also told to ping only members and roles in it, so no other spelling gets through
+- Ping request buttons could never ping either one, and still can't
+
 **🩺 Plugin Health reports**
 - A new switch on each webhook, **Receive Plugin Health reports**, for an admin channel. Nothing is ticked on install
 - Once a day the plugin checks for what will not work the next time somebody uses it: a switched-on ping request button whose webhook is deleted or switched off, one limited to a permission that no longer exists, one no member can see, and an active webhook Discord says it no longer knows. Asking Discord about a webhook posts nothing
@@ -109,7 +115,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Mining extraction windows.** Mining Manager now gives each chunk the mining window its refinery's moon drilling rigs allow: 48 hours, or 72 / 96 hours with a Moon Drilling Stability or Proficiency rig. FC Opportunities already takes each extraction's deadline from Mining Manager's `window_closes_at`, so a rigged moon shows its longer window with no change here. Help and the README no longer say a flat 48h
 - Help & Documentation has a Ping Requests section, a Live Updates box under Key Features and a Line Member recipe, and its NEW badges now mark what 2.0.2 adds. The permission list now uses the name SeAT shows for View
 - Help covers answering a request, the Send Form tab, the formatting bar and Discord time, the suggestions, and Structure Manager's permissions on FC Opportunities. Neither Help nor the README says FC Opportunities needs Structure Manager any more
-- Help says how to ping a member, and its troubleshooting covers a typed name that doesn't ping. It used to say only that Custom took free text
+- Help says how to ping a member, and its troubleshooting covers a typed name that doesn't ping. It used to say only that Custom took free text. It also covers the @everyone and @here switches
 - **Plugins & Ecosystem** in Help: every plugin SeAT Broadcast works with, crucial and optional, and whether this server has it. Key Features gives each feature that needs another plugin a box of its own, marked red while Manager Core is missing and yellow while only an optional plugin is
 - Help and Settings no longer say structure timers show on the Calendar. They've been on FC Opportunities since 2.0.0, where **Form-up** sends a broadcast straight away and **Schedule** plans one for later
 
@@ -124,7 +130,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ### 📦 Upgrade
 
-Migrations run on restart. Then give **Line Member** to the role your members hold and add your buttons in Settings > Ping Requests. If you'd like the Send form to start filled in, set that up in Settings > Send Form. To be told when a button or webhook stops working, tick **Receive Plugin Health reports** on a webhook in your admin channel.
+Migrations run on restart. Then give **Line Member** to the role your members hold and add your buttons in Settings > Ping Requests. If you'd like the Send form to start filled in, or to stop broadcasts pinging @everyone or @here, set that up in Settings > Send Form. To be told when a button or webhook stops working, tick **Receive Plugin Health reports** on a webhook in your admin channel.
 
 ```
 docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-compose.traefik.yml down

@@ -2,8 +2,10 @@
 
 namespace DiscordPings\Tests\Unit;
 
+use DiscordPings\Models\PluginSetting;
 use DiscordPings\Services\DiscordUserResolver;
 use DiscordPings\Services\MemberMentions;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -24,6 +26,7 @@ class MemberMentionsTest extends TestCase
         DB::$tables = [];
         DB::$broken = [];
         Log::$lines = [];
+        Model::$found = [];
     }
 
     protected function tearDown(): void
@@ -337,8 +340,24 @@ class MemberMentionsTest extends TestCase
             'pings' => ['Matt Falahe', 'role Directors'],
             'unknown' => ['@nobody'],
             'ambiguous' => [],
+            'off' => '',
             'connector' => true,
         ], MemberMentions::check('@matt_falahe ' . self::DIRECTORS . ' @nobody'));
+    }
+
+    public function test_the_form_is_told_when_a_switched_off_one_is_typed(): void
+    {
+        Schema::$tables = ['seat_connector_users'];
+        DB::$tables['seat_connector_users'] = [$this->linkRow(self::MATT, 'matt_falahe', 'Matt Falahe', 'Matt Falahe')];
+
+        $this->assertSame(['@here', 'Matt Falahe'], MemberMentions::check('@here @matt_falahe')['pings']);
+        $this->assertSame('', MemberMentions::check('@here @matt_falahe')['off']);
+
+        Model::$found[PluginSetting::class] = [1 => new PluginSetting(['id' => 1, 'key' => 'allow_here_mention', 'value' => '0'])];
+
+        $this->assertSame(['Matt Falahe'], MemberMentions::check('@here @matt_falahe')['pings']);
+        $this->assertSame('@here', MemberMentions::check('@here @matt_falahe')['off']);
+        $this->assertSame('', MemberMentions::check('@everyone')['off'], '@everyone is still allowed');
     }
 
     public function test_without_seat_connector_the_form_says_a_name_cannot_be_found(): void

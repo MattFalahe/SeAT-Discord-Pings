@@ -60,18 +60,20 @@ final class MemberMentions
     /**
      * For the form: who the box will ping, and what it couldn't find.
      *
-     * @return array{pings: string[], unknown: string[], ambiguous: string[], connector: bool}
+     * @return array{pings: string[], unknown: string[], ambiguous: string[], off: string, connector: bool}
      */
     public static function check(?string $text): array
     {
         $text = mb_substr((string) $text, 0, self::MAX_LENGTH);
         $connector = DiscordUserResolver::isAvailable();
         $result = self::resolve($text, $connector ? DiscordUserResolver::linkedMembers() : [], self::knownRoles());
+        $off = MassMentions::found($text, MassMentions::off());
 
         return [
-            'pings' => $result['pings'],
+            'pings' => array_values(array_diff($result['pings'], array_map(fn (string $one) => '@' . $one, $off))),
             'unknown' => $result['unknown'],
             'ambiguous' => $result['ambiguous'],
+            'off' => $off === [] ? '' : MassMentions::label($off),
             'connector' => $connector,
         ];
     }

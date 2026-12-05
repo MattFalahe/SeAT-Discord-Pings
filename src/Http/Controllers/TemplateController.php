@@ -14,6 +14,7 @@ use DiscordPings\Models\StagingLocation;
 use DiscordPings\Models\PapType;
 use DiscordPings\Helpers\DiscordHelper;
 use DiscordPings\Services\BroadcastForm;
+use DiscordPings\Services\MassMentions;
 use DiscordPings\Services\MemberMentions;
 
 class TemplateController extends Controller
@@ -40,6 +41,12 @@ class TemplateController extends Controller
         'channel_link' => 'nullable|integer|exists:discord_channels,id',
         'embed_color' => 'nullable|string|regex:/^#[0-9A-Fa-f]{6}$/',
     ];
+
+    /** A constant can't hold the rule that reads the @everyone and @here switches. */
+    private static function fieldRules(): array
+    {
+        return ['mention_type' => ['nullable', 'string', 'in:none,everyone,here,role,custom', MassMentions::rule()]] + self::FIELD_RULES;
+    }
 
     /**
      * Display template list
@@ -73,7 +80,7 @@ class TemplateController extends Controller
             $validated = $request->validate(array_merge([
                 'name' => 'required|string|max:100',
                 'message' => 'required|string|max:2000',
-            ], self::FIELD_RULES));
+            ], self::fieldRules()));
 
             $fields = self::fieldsFrom($validated);
 
@@ -133,7 +140,7 @@ class TemplateController extends Controller
             $validated = $request->validate(array_merge([
                 'name' => 'required|string|max:100',
                 'message' => 'required|string|max:2000',
-            ], self::FIELD_RULES));
+            ], self::fieldRules()));
 
             $fields = self::fieldsFrom($validated);
 
@@ -204,7 +211,7 @@ class TemplateController extends Controller
             $validated = $request->validate(array_merge([
                 'name' => 'required|string|max:100',
                 'message' => 'required|string|max:2000',
-            ], self::FIELD_RULES));
+            ], self::fieldRules()));
 
             $fields = self::fieldsFrom($validated);
 

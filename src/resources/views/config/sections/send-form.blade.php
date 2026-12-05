@@ -2,7 +2,43 @@
 @php
     $sendDefaultsOn = ($sendFormMode ?? 'empty') === 'defaults';
     $saved = $sendFormDefaults ?? [];
+    $massOff = \DiscordPings\Services\MassMentions::off();
+    $allowEveryone = ! in_array(\DiscordPings\Services\MassMentions::EVERYONE, $massOff, true);
+    $allowHere = ! in_array(\DiscordPings\Services\MassMentions::HERE, $massOff, true);
 @endphp
+
+<h4>@@everyone and @@here</h4>
+<p class="text-muted">
+    Whether a broadcast may ping the whole channel. Switched off, the Send, Schedule and Templates forms stop offering it,
+    and won't take it typed into Custom Mention either. A template that used it opens with No Mention.
+    A broadcast scheduled before you switched it off still goes out on time, without that ping.
+</p>
+
+<form method="POST" action="{{ route('discordpings.config.mass-mentions') }}" id="massMentionSettings" class="mb-4">
+    @csrf
+
+    <div class="form-group">
+        <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="allow_everyone_mention" name="allow_everyone" value="1"
+                   {{ $allowEveryone ? 'checked' : '' }}>
+            <label class="custom-control-label" for="allow_everyone_mention">Allow @@everyone</label>
+        </div>
+        <small class="text-muted">Pings everyone who can see the channel, online or not.</small>
+    </div>
+
+    <div class="form-group">
+        <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="allow_here_mention" name="allow_here" value="1"
+                   {{ $allowHere ? 'checked' : '' }}>
+            <label class="custom-control-label" for="allow_here_mention">Allow @@here</label>
+        </div>
+        <small class="text-muted">Pings only those online in Discord who can see the channel.</small>
+    </div>
+
+    <button type="submit" class="btn btn-pings-primary">
+        <i class="fas fa-save"></i> Save
+    </button>
+</form>
 
 <h4>Send Form</h4>
 <p class="text-muted">
@@ -57,7 +93,7 @@
                 <select class="form-control" id="send_default_mention_type" name="mention_type">
                     <option value="">No default</option>
                     @foreach (['none' => 'No Mention', 'everyone' => '@everyone', 'here' => '@here', 'role' => 'Discord Role', 'custom' => 'Custom'] as $mentionValue => $mentionLabel)
-                        <option value="{{ $mentionValue }}" {{ ($saved['mention_type'] ?? '') === $mentionValue ? 'selected' : '' }}>{{ $mentionLabel }}</option>
+                        <option value="{{ $mentionValue }}" {{ ($saved['mention_type'] ?? '') === $mentionValue ? 'selected' : '' }}>{{ $mentionLabel }}{{ in_array($mentionValue, $massOff, true) ? ' (switched off)' : '' }}</option>
                     @endforeach
                 </select>
             </div>

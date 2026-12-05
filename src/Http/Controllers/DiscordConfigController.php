@@ -16,6 +16,7 @@ use DiscordPings\Models\PingRequestButton;
 use DiscordPings\Models\PluginSetting;
 use DiscordPings\Helpers\DiscordHelper;
 use DiscordPings\Services\BroadcastForm;
+use DiscordPings\Services\MassMentions;
 use DiscordPings\Services\MemberMentions;
 use DiscordPings\Services\DiscordRoleResolver;
 
@@ -125,6 +126,21 @@ class DiscordConfigController extends Controller
         } catch (\Exception $e) {
             Log::error('Discord Pings send form settings error: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Failed to save the send form settings.');
+        }
+    }
+
+    /** Settings > Send Form: whether a broadcast may ping @everyone and @here. */
+    public function updateMassMentions(Request $request)
+    {
+        try {
+            foreach ([MassMentions::EVERYONE, MassMentions::HERE] as $which) {
+                PluginSetting::setValue(MassMentions::setting($which), $request->boolean('allow_' . $which) ? '1' : '0');
+            }
+
+            return redirect()->back()->with('success', '@everyone and @here settings saved.');
+        } catch (\Exception $e) {
+            Log::error('Discord Pings @everyone and @here settings error: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Failed to save the @everyone and @here settings.');
         }
     }
 

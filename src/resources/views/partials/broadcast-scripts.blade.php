@@ -21,4 +21,4 @@
     window.BROADCAST_FORM = @json($broadcastFormConfig);
 </script>
 <script src="{{ asset('vendor/discordpings/js/message-tools.js') }}?v=1"></script>
-<script src="{{ asset('vendor/discordpings/js/broadcast-form.js') }}?v=3"></script>
+<script src="{{ asset('vendor/discordpings/js/broadcast-form.js') }}?v=4"></script>

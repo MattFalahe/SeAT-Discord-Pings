@@ -305,10 +305,12 @@ Route::group([
         ->name('discordpings.opportunities')
         ->middleware('can:discordpings.send');
 
-    // Diagnostic — admin-only, intentionally NOT in sidebar (reach via /discord-pings/diagnostic)
+    // Diagnostics is for server admins, as on Manager Core and Ratting
+    // Manager, so the plugin's own admin permission does not open it. Not in
+    // the menu: Settings and Help link to it for whoever can.
     Route::get('/diagnostic', 'DiagnosticController@index')
         ->name('discordpings.diagnostic')
-        ->middleware('can:discordpings.admin');
+        ->middleware('can:global.superuser');
 
     // Scheduled pings — FC tier (own pings) or Fleet Coordinator (all pings)
     Route::get('/scheduled', 'ScheduledController@index')

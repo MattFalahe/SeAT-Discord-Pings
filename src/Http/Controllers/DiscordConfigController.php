@@ -17,6 +17,7 @@ use DiscordPings\Models\PingRequestButton;
 use DiscordPings\Models\PluginSetting;
 use DiscordPings\Models\TacticalEvent;
 use DiscordPings\Models\PingHistory;
+use DiscordPings\Helpers\Access;
 use DiscordPings\Helpers\DiscordHelper;
 use DiscordPings\Services\BroadcastForm;
 use DiscordPings\Services\MassMentions;
@@ -88,6 +89,7 @@ class DiscordConfigController extends Controller
         $webhookCorporations = $this->requestCorporations($webhooks, $this->timerCorporations());
 
         [$sentLastDay, $failedLastDay] = $this->lastDay();
+        $isServerAdmin = Access::isServerAdmin();
 
         // Send Form section.
         $sendFormMode = BroadcastForm::mode();
@@ -103,7 +105,7 @@ class DiscordConfigController extends Controller
             'connectorRoles', 'connectorAvailable', 'connectorProviderLabel',
             'requestButtons', 'requestCorporations', 'requestAlliances', 'audienceOptions', 'pickerRoles',
             'sendFormMode', 'sendFormDefaults', 'doctrineNames',
-            'webhookCorporations', 'sentLastDay', 'failedLastDay'
+            'webhookCorporations', 'sentLastDay', 'failedLastDay', 'isServerAdmin'
         ));
     }
 

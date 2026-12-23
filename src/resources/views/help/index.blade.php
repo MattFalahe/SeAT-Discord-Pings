@@ -377,6 +377,11 @@
                     <a href="#" class="nav-link" data-section="troubleshooting">
                         <i class="fas fa-wrench"></i> {{ trans('discordpings::help.troubleshooting') }}
                     </a>
+                    @if ($isServerAdmin)
+                        <a href="#" class="nav-link" data-section="admin-diagnostics">
+                            <i class="fas fa-stethoscope"></i> {{ trans('discordpings::diagnostic.title') }}
+                        </a>
+                    @endif
                 </nav>
             </div>
         </div>
@@ -622,7 +627,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
             </div>
 
             {{-- View alone only opens this page, so someone holding just that has nothing to link to. --}}
-            @canany(['discordpings.line_member', 'discordpings.send', 'discordpings.view_history'])
+            @canany(['discordpings.line_member', 'discordpings.send', 'discordpings.view_history', 'discordpings.view_all_history'])
                 <div class="help-card">
                     <h3><i class="fas fa-rocket"></i> {{ trans('discordpings::help.quick_links_title') }}</h3>
 
@@ -639,18 +644,24 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                                 {{ trans('discordpings::help.send_broadcast') }}
                             </a>
                         @endcan
-                        @can('discordpings.view_history')
+                        @canany(['discordpings.view_history', 'discordpings.view_all_history'])
                             <a href="{{ route('discordpings.history') }}" class="quick-link">
                                 <i class="fas fa-history"></i>
                                 {{ trans('discordpings::help.view_history') }}
                             </a>
-                        @endcan
+                        @endcanany
                         @can('discordpings.send')
                             <a href="{{ route('discordpings.scheduled.calendar') }}" class="quick-link">
                                 <i class="fas fa-calendar-alt"></i>
                                 {{ trans('discordpings::help.view_calendar') }}
                             </a>
                         @endcan
+                        @if ($isServerAdmin)
+                            <a href="{{ route('discordpings.diagnostic') }}" class="quick-link">
+                                <i class="fas fa-stethoscope"></i>
+                                {{ trans('discordpings::diagnostic.title') }}
+                            </a>
+                        @endif
                     </div>
                 </div>
             @endcanany
@@ -1117,11 +1128,6 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <p><i class="fas fa-info-circle"></i> <strong>Requires:</strong> Manage Settings permission to access the Settings page.</p>
                 </div>
 
-                <h4><i class="fas fa-stethoscope"></i> {{ trans('discordpings::help.page_diagnostic') }}</h4>
-                <p>{{ trans('discordpings::help.page_diagnostic_desc') }}</p>
-                <div class="warning-box">
-                    <p><i class="fas fa-shield-alt"></i> <strong>Admin-only:</strong> Requires the <strong>Plugin Admin</strong> permission. Intentionally NOT in the sidebar nav to hide troubleshooting clutter from daily ops. Reach via <code>/discord-pings/diagnostic</code>.</p>
-                </div>
             </div>
         </div>
 
@@ -1293,10 +1299,10 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                             <li>All FC + Coordinator perms +</li>
                             <li><code>discordpings.manage_webhooks</code></li>
                             <li><code>discordpings.manage_global_templates</code></li>
-                            <li><code>discordpings.admin</code> (Diagnostic page)</li>
+                            <li><code>discordpings.admin</code> (every request button and member request)</li>
                             <li><code>discordpings.send_multiple</code> (multi-webhook broadcast)</li>
                         </ul>
-                        <p style="margin-top: 0.5rem; font-size: 0.85rem;" class="text-muted">Full control. Can configure webhooks, roles, channels, troubleshoot via the Diagnostic page.</p>
+                        <p style="margin-top: 0.5rem; font-size: 0.85rem;" class="text-muted">Sets up everything on the Settings page and sees every member request.</p>
                     </div>
                 </div>
 
@@ -1316,6 +1322,9 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li><strong>Manage Templates</strong> (<code>discordpings.manage_templates</code>) — {{ trans('discordpings::help.perm_manage_templates') }}</li>
                     <li><strong>Manage Global Templates</strong> (<code>discordpings.manage_global_templates</code>) — {{ trans('discordpings::help.perm_manage_global_templates') }}</li>
                     <li><strong>Plugin Admin</strong> (<code>discordpings.admin</code>) — {{ trans('discordpings::help.perm_admin') }}</li>
+                    @if ($isServerAdmin)
+                        <li><strong>Server admin</strong> (SeAT's Administrator tick on a user, which no role can give) — {{ trans('discordpings::help.perm_server_admin') }}</li>
+                    @endif
                 </ul>
             </div>
         </div>
@@ -1395,6 +1404,37 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 </ul>
             </div>
         </div>
+
+        {{-- Only for those who can open the page, so nobody else finds it in the menu or the search. --}}
+        @if ($isServerAdmin)
+            <div class="help-section" id="admin-diagnostics">
+                <div class="help-card">
+                    <h3><i class="fas fa-stethoscope"></i> {{ trans('discordpings::diagnostic.title') }}</h3>
+                    <p>{{ trans('discordpings::help.admin_diagnostics_intro') }}</p>
+                    <p>{!! trans('discordpings::help.admin_diagnostics_where') !!}</p>
+                    <div class="quick-links" style="max-width: 240px;">
+                        <a href="{{ route('discordpings.diagnostic') }}" class="quick-link">
+                            <i class="fas fa-stethoscope"></i>
+                            {{ trans('discordpings::diagnostic.open') }}
+                        </a>
+                    </div>
+
+                    <h4>{{ trans('discordpings::help.admin_diagnostics_tabs') }}</h4>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <tbody>
+                                @foreach (array_keys(\DiscordPings\Http\Controllers\DiagnosticController::TABS) as $diagnosticTab)
+                                    <tr>
+                                        <td><strong>{{ trans('discordpings::diagnostic.' . $diagnosticTab) }}</strong></td>
+                                        <td>{{ trans('discordpings::diagnostic.' . $diagnosticTab . '_what') }} {{ trans('discordpings::diagnostic.' . $diagnosticTab . '_when') }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        @endif
 
     </div>
 </div>

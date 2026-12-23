@@ -7,7 +7,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ## Unreleased: 3.0.0 "Eclipse"
 
-**Backwards compatible.** No migration. Every setting stays as it was.
+**Backwards compatible.** No migration. Every setting stays as it was. Diagnostics opens for SeAT's server admins only now, see below.
 
 ### ⚙️ Settings
 
@@ -15,6 +15,15 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Webhooks are added and edited in a pop-up on Settings.** Their separate pages are gone, and old links to them open Settings > Webhooks. A new webhook can be saved switched off.
 - **Saving brings you back to the section you were in**, and the address keeps the section, so you can bookmark one. If a webhook can't be saved, the pop-up opens again with what you typed and the reason.
 - A webhook's Corporation Scope lists the corporations with members on your SeAT, any with a timer on FC Opportunities, and any a webhook is already limited to, instead of every corporation SeAT has ever seen.
+
+### 🩺 Diagnostics
+
+- **Diagnostics is for server admins only**, the users with SeAT's Administrator tick, the same as on Manager Core and Ratting Manager. **Plugin Admin** no longer opens it. That permission keeps the rest: every ping request button and every member request.
+- Server admins get an **Open Diagnostics** button on Settings and a section in Help that says what each tab does. Nobody else sees either.
+- **Broadcast Trace follows ping requests too**: who pressed which button, the webhook and role behind it, what Discord said, which FC answered, and the other presses of that button that week.
+- Health Checks counts the ping requests of the last 24 hours: delivered, failed, stopped by a cooldown or over the rate limit.
+- Master Test groups its checks and says what to do about each warning. It also warns when structure timer reminders are on and no webhook takes them.
+- Each tab loads only when you open it, and a check that can't run says so in its place instead of taking the page down.
 
 ### 🔐 Permissions
 

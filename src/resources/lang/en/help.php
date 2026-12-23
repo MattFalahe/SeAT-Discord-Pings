@@ -100,7 +100,7 @@ return [
     'ping_requests_answered_desc' => 'An FC answers a request by sending a broadcast from it, either through the <strong>Form up in SeAT</strong> link on Discord or with <strong>Form-up</strong> on FC Opportunities. Both open the Send form filled in from the request, and only for an FC who could see it on FC Opportunities. It counts as answered when the broadcast goes out, scheduled ones included, never when the form is only opened. The request\'s Discord message then gets an <strong>Answered by</strong> line with each FC and when, edited in without pinging anyone again. On your Ping Requests page the request shows a <strong>Handled by</strong> badge, which turns up without a reload.',
     'ping_requests_setup_title' => 'Setting up the buttons',
     'ping_requests_setup_desc' => 'Anyone with <strong>Manage Settings</strong> does this in <strong>Settings &gt; Ping Requests</strong>. Give each button a name, a webhook and the role to ping, and if you like a line telling members who that notifies, such as Cap Umbrella. It shows on the button only and is never posted. Then list what the button asks under <strong>Section names (format)</strong>, one row per section: its name, its box and when it is filled in. <strong>Saved form</strong> means members can keep the answer, so one press carries it. <strong>After the press</strong> is for what is only true at that moment: a request asks it in the confirm box, and an emergency asks it under <strong>Active requests</strong> once the message has gone out, where each answer updates that message without pinging anyone again. Start from <strong>Tackled</strong>, <strong>Mining fleet</strong> or <strong>PvP fleet</strong>, or paste your alliance\'s format into any section name and each line becomes a row with its box already picked for you to check. A <strong>Fixed line</strong> goes out as written. System and spot, My characters and Ship boxes suggest as members type, with nothing to set up. Each request button has its own cooldown per member. Under <strong>When an FC answers</strong> a button can set what an answer starts from (webhook, broadcast type, mention, Discord channel, colour, PAP type and comms), so the FC only picks where to form up and what to fly. While the list is empty, <strong>Load examples</strong> adds four buttons to start from. They arrive switched off with no webhook, so nothing can post until you finish them. To clear buttons out, delete one with its bin, tick several and press <strong>Delete selected</strong>, or press <strong>Delete all</strong>. The forms members saved for a button go with it.',
-    'ping_requests_history_note' => 'Requests show on the <strong>History</strong> page with a <strong>Request</strong> badge, or a red <strong>Emergency</strong> one, and that page has a filter for them. They cannot be resent and they stay off the Calendar. The list at the bottom of your own page shows what you sent in the last 7 days, 10 to a page or 25, 50 or 100 if you pick, and History keeps them as long as it keeps everything else. For 24 hours after a request reaches Discord it also shows on <strong>FC Opportunities</strong>, to the FCs in the corporation or alliance its button is for, or to every FC when the button is open to all. The Master Test tab of the <strong>Diagnostic</strong> page warns about a switched-on button that could not post or that nobody can see.',
+    'ping_requests_history_note' => 'Requests show on the <strong>History</strong> page with a <strong>Request</strong> badge, or a red <strong>Emergency</strong> one, and that page has a filter for them. They cannot be resent and they stay off the Calendar. The list at the bottom of your own page shows what you sent in the last 7 days, 10 to a page or 25, 50 or 100 if you pick, and History keeps them as long as it keeps everything else. For 24 hours after a request reaches Discord it also shows on <strong>FC Opportunities</strong>, to the FCs in the corporation or alliance its button is for, or to every FC when the button is open to all. <strong>Plugin Health reports</strong> tell your admin channel about a switched-on button that could not post or that nobody can see.',
 
     // Getting Started
     'getting_started' => 'Getting Started',
@@ -312,8 +312,6 @@ return [
     'page_config_desc' => 'Central settings page with nine tabs: Webhooks, Discord Roles, Discord Channels, Staging Locations, PAP Types, Send Form, Ping Requests, Structure Timers, and Routing Map.',
     'page_opportunities' => 'FC Opportunities',
     'page_opportunities_desc' => 'Focused board for fleet commanders: upcoming structure timers and fleet ops with live countdowns, severity, and one-click form-up broadcasts, with the requests line members sent in the last 24 hours above it and who has answered each. Sidebar entry only appears when Manager Core is installed.',
-    'page_diagnostic' => 'Diagnostic',
-    'page_diagnostic_desc' => 'Admin-only operational surface for troubleshooting webhook delivery, event subscriptions, and integration health. Six tabs (Health Checks, Master Test, System Validation, Settings Health, Data Integrity, Broadcast Trace) cover stats / deep checks / row counts / pipeline tracing. Not in the sidebar — reach via /discord-pings/diagnostic. Requires the new "Plugin Admin" permission.',
 
     // Commands
     'commands' => 'Commands',
@@ -349,7 +347,13 @@ return [
     'perm_manage_scheduled' => 'Manage All Scheduled Pings - The "Fleet Coordinator" tier. Adds visibility and control over OTHER users\' scheduled pings (the list and calendar views become full-org views) plus the bulk-clear of inactive pings. Regular FCs with just Send Discord Pings already manage their own scheduled pings without this.',
     'perm_manage_templates' => 'Manage Templates - Create, edit, and delete your own broadcast templates.',
     'perm_manage_global_templates' => 'Manage Global Templates - Manage global templates visible to all users. Includes Manage Templates.',
-    'perm_admin' => 'Plugin Admin - Access the diagnostic page (Health Checks, Master Test, System Validation, Settings Health, Data Integrity, Broadcast Trace). Also shows every ping request button and member request. Timers and ops still follow your own corporations and roles, apart from Structure Manager\'s test structures.',
+    'perm_admin' => 'Plugin Admin - Shows every ping request button and every member request, whoever they are for, and Structure Manager\'s test structures on FC Opportunities. Every other timer and op follows your own corporations and roles. It opens no page of its own.',
+    'perm_server_admin' => 'Everything above, and Diagnostics, which no permission of this plugin opens.',
+
+    // Diagnostics, for server admins
+    'admin_diagnostics_intro' => 'A page for finding out why something didn\'t work. Nothing on it changes a setting or sends anything.',
+    'admin_diagnostics_where' => 'It is not in the menu. The <strong>Open Diagnostics</strong> button under the Settings menu and the one below lead to it, and the address is <code>/discord-pings/diagnostic</code>. Only server admins can open it, the ones with SeAT\'s <strong>Administrator</strong> tick. Plugin Admin is not enough.',
+    'admin_diagnostics_tabs' => 'What each tab does',
 
     // FAQ
     'faq' => 'Frequently Asked Questions',
@@ -409,7 +413,7 @@ return [
     'issue_requests_missing_title' => 'A member cannot see Ping Requests or a button',
     'issue_requests_missing_solution1' => 'The member needs both View SeAT Broadcast and Line Member.',
     'issue_requests_missing_solution2' => 'A button only shows while it is switched on and its webhook is active. Settings > Ping Requests shows the state of each one.',
-    'issue_requests_missing_solution3' => 'A button limited to Broadcast permissions shows to members holding any one of them, and one limited to a corporation or alliance only shows to members of it. If nobody holds Line Member together with what a button asks for, only admins can see it, and the Master Test tab on the Diagnostic page names it.',
+    'issue_requests_missing_solution3' => 'A button limited to Broadcast permissions shows to members holding any one of them, and one limited to a corporation or alliance only shows to members of it. If nobody holds Line Member together with what a button asks for, only admins can see it, and Plugin Health reports name it.',
     'issue_requests_no_discord_title' => 'A ping request has no Discord name on it',
     'issue_requests_no_discord_solution1' => 'The Discord name comes from seat-connector with its Discord driver. Without them a request gives the main character and corporation only.',
     'issue_requests_no_discord_solution2' => 'With seat-connector installed, the member has to link their Discord account through it first. The Ping Requests page tells them whether SeAT sees a link.',
@@ -472,7 +476,7 @@ return [
             'title' => 'Who may do what',
             'items' => [
                 'An FC with <strong>Send</strong> schedules broadcasts and manages their own. <strong>Manage All Scheduled Pings</strong> covers everybody\'s.',
-                '<strong>Line Member</strong> is for members who only ask, and <strong>Plugin Admin</strong> opens Diagnostics. See Permissions in this Help.',
+                '<strong>Line Member</strong> is for members who only ask, and <strong>Plugin Admin</strong> sees every request button and member request. See Permissions in this Help.',
             ],
         ],
         [
@@ -487,7 +491,7 @@ return [
             'title' => 'Safer, and easier to look after',
             'items' => [
                 'Webhook addresses are stored encrypted and never shown in full on their edit form. Broadcasts go through the queue and keep to a limit per webhook.',
-                '<strong>Plugin Health reports</strong> tell an admin channel when a button or a webhook will not work the next time somebody needs it, and <strong>Diagnostics</strong> helps find out why.',
+                '<strong>Plugin Health reports</strong> tell an admin channel when a button or a webhook will not work the next time somebody needs it.',
                 'Webhooks, templates and scheduled broadcasts from v1 carry on as they were. Without any other plugin, SeAT Broadcast still sends and schedules on its own.',
             ],
         ],

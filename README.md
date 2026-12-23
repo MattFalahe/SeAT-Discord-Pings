@@ -65,9 +65,9 @@ SeAT Broadcast works perfectly fine standalone — without Manager Core installe
 - 📡 **`pings.broadcast.sent`** — fired after every successful Discord broadcast (manual, scheduled, test, pre-event alert)
 - 📡 **`pings.formup.scheduled`** — fired when an FC schedules a broadcast correlated with a tactical event (the strongest "this user is acting as an active FC" signal)
 
-### Diagnostic & operational
+### Diagnostics & operations
 
-- 🩺 **Admin-only Diagnostic page** at `/discord-pings/diagnostic` (NOT in sidebar) with 6 tabs: Health Checks, Master Test, System Validation, Settings Health, Data Integrity, Broadcast Trace
+- 🩺 **Diagnostics for server admins** at `/discord-pings/diagnostic`: Health Checks, Master Test, System Validation, Settings Health, Data Integrity and Broadcast Trace, which follows one scheduled broadcast, timer or ping request step by step. Not in the menu; Settings and Help link to it for whoever can open it
 - 🩺 **Plugin Health reports**: tick "Receive Plugin Health reports" on a webhook in an admin channel to be told when a ping request button or a webhook will not work the next time somebody uses it. Sent when that changes, weekly while it lasts, and once when it's fixed
 - 🗺️ **Notification Routing Map** (Settings > Routing Map) — read-only snapshot showing which webhooks fire for each event, with corp scope + active/dormant state
 - 📚 **In-plugin Help & Documentation** with scenario-driven permissions docs, EVE→local time explanation, full feature reference
@@ -112,7 +112,8 @@ Two-tier model for scheduled-broadcast surfaces (Calendar, FC Opportunities, sch
 | `discordpings.manage_scheduled` | **Fleet Coordinator** | Adds visibility + control over OTHER users' scheduled pings, plus the bulk-clear of inactive pings (stacks ON TOP of the FC tier) |
 | `discordpings.manage_templates` | baseline | Manage own broadcast templates |
 | `discordpings.manage_global_templates` | admin | Manage global broadcast templates visible to everyone. Includes `manage_templates` |
-| `discordpings.admin` | admin | Access the `/discord-pings/diagnostic` admin page, and see every ping request button and member request. Timers still follow the user's own corporations and roles |
+| `discordpings.admin` | admin | See every ping request button and member request. Timers still follow the user's own corporations and roles |
+| SeAT's **Administrator** tick | server admin | Everything above, and Diagnostics at `/discord-pings/diagnostic`. It is a tick on the user in SeAT, so no role or permission gives it |
 
 The Help & Documentation page inside the plugin has a **Permissions** section with six role recipes (Line Member / Solo FC / Regular FC / Fleet Coordinator / Auditor / Plugin Admin) showing the exact permission combinations to assign — start there.
 
@@ -172,9 +173,9 @@ All three are auto-registered in SeAT's schedule on install or upgrade.
 
 ## Troubleshooting
 
-The Diagnostic page (`/discord-pings/diagnostic`, admin-only) covers most operational concerns — start there. Master Test runs ~15 pass/warn/fail checks: required tables exist, settings within valid ranges, cron processing, MC EventBus subscriptions registered, webhook URLs encrypted at rest, and more.
+Start with Diagnostics (`/discord-pings/diagnostic`, server admins only). Its Master Test checks the tables, the encryption of webhook addresses, scheduled broadcasts going out, where alerts go, the link to Manager Core and every ping request button, and says what to do about each warning. Broadcast Trace answers "my broadcast didn't go out" and "I pressed the button and nothing happened".
 
-Quick checks if you can't reach the Diagnostic page:
+Quick checks if you can't open Diagnostics:
 
 - **Pings not sending**: verify Laravel queue worker + scheduler are running. Run `docker compose exec front php artisan schedule:list` to confirm `discordpings:process-scheduled` is registered
 - **Webhook test fails**: verify the URL starts with `https://discord.com/api/webhooks/`. Confirm the webhook wasn't deleted in Discord

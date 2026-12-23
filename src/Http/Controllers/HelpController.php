@@ -2,6 +2,7 @@
 
 namespace DiscordPings\Http\Controllers;
 
+use DiscordPings\Helpers\Access;
 use DiscordPings\Services\Ecosystem\PluginStatus;
 use DiscordPings\Services\VersionChecker;
 use Illuminate\Routing\Controller;
@@ -21,6 +22,7 @@ class HelpController extends Controller
         return view('discordpings::help.index', [
             'versionStatus' => $versionStatus,
             'ecosystem' => PluginStatus::forHelp(),
+            'isServerAdmin' => Access::isServerAdmin(),
         ]);
     }
 }

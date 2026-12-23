@@ -12,5 +12,8 @@
             <dt>Failed in 24 hours</dt>
             <dd class="{{ $failedLastDay ? 'text-danger' : '' }}">{{ $failedLastDay ?? 'Unknown' }}</dd>
         </dl>
+        @if ($isServerAdmin)
+            <a href="{{ route('discordpings.diagnostic') }}" class="btn btn-sm btn-pings-secondary mt-3"><i class="fas fa-stethoscope"></i> {{ trans('discordpings::diagnostic.open') }}</a>
+        @endif
     </div>
 </div>

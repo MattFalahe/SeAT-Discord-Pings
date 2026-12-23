@@ -2,6 +2,7 @@
 
 namespace DiscordPings\Tests\Structure;
 
+use DiscordPings\Services\Diagnostic\Checks;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -429,6 +430,59 @@ class SourceTest extends TestCase
         $this->assertStringContainsString('$names[$corporationId] = $names[$corporationId] ?? \'Corporation \' . $corporationId;', $list);
     }
 
+    /** It shows every corporation's timers and who asked for help, so no permission of this plugin may open it or lead there. */
+    public function test_only_server_admins_reach_diagnostics_or_a_link_to_it(): void
+    {
+        $routes = str_replace("\r\n", "\n", file_get_contents(self::SRC . 'Http/routes.php'));
+        $this->assertSame(1, substr_count($routes, 'DiagnosticController@'));
+        $this->assertMatchesRegularExpression("/'DiagnosticController@index'\)\s*->name\('discordpings\.diagnostic'\)\s*->middleware\('can:global\.superuser'\);/", $routes);
+
+        $links = 0;
+        foreach (self::files('.blade.php') as $path) {
+            if (str_contains(str_replace('\\', '/', $path), '/views/diagnostic/')) {
+                continue;
+            }
+            $view = file_get_contents($path);
+            $links += substr_count($view, "route('discordpings.diagnostic'");
+            $outside = preg_replace('/\B@if \(\$isServerAdmin\).*?\B@endif\b/s', '', $view);
+            foreach (["route('discordpings.diagnostic'", 'admin-diagnostics', 'discordpings::diagnostic.'] as $trace) {
+                $this->assertStringNotContainsString($trace, $outside, basename($path) . ' shows it to everybody');
+            }
+        }
+        $this->assertSame(3, $links, 'Settings, and the Quick Links and Diagnostics section in Help');
+    }
+
+    /** A tab nobody can read the point of doesn't get used, and Help prints the same words. */
+    public function test_every_diagnostics_tab_says_what_it_is_for(): void
+    {
+        $words = require self::SRC . 'resources/lang/en/diagnostic.php';
+        $controller = file_get_contents(self::SRC . 'Http/Controllers/DiagnosticController.php');
+        preg_match('/const TABS = \[(.*?)\];/s', $controller, $list);
+        preg_match_all("/'(\w+)' => 'fa-/", $list[1], $tabs);
+        $this->assertCount(6, $tabs[1]);
+
+        foreach ($tabs[1] as $tab) {
+            $this->assertNotEmpty($words[$tab] ?? null, $tab);
+            $this->assertNotEmpty($words[$tab . '_what'] ?? null, $tab);
+            $this->assertNotEmpty($words[$tab . '_when'] ?? null, $tab);
+            $this->assertStringContainsString("'$tab' => ", explode('match ($tab)', $controller)[1], "$tab shows nothing");
+        }
+
+        $this->assertStringContainsString('class="diag-tab-intro"', file_get_contents(self::SRC . 'resources/views/diagnostic/index.blade.php'));
+    }
+
+    /** The page and Help know three statuses. Any other has no colour and is left out of Master Test's count. */
+    public function test_diagnostics_uses_no_other_status(): void
+    {
+        foreach (['Checks', 'Trace'] as $class) {
+            preg_match_all("/\\\$this->(?:check|step)\((?:'[^']*'|[^,()]+), (?:[^,?]+\? )?'(\w+)'(?: : '(\w+)')?/", file_get_contents(self::SRC . "Services/Diagnostic/$class.php"), $used);
+            $statuses = array_filter(array_unique(array_merge($used[1], $used[2])));
+
+            $this->assertNotEmpty($statuses, $class);
+            $this->assertSame([], array_values(array_diff($statuses, ['ok', 'warn', 'info'])), $class);
+        }
+    }
+
     /** A table Diagnostics leaves out can be missing on an install and still pass its checks. */
     public function test_diagnostics_checks_every_table_the_plugin_has(): void
     {
@@ -439,14 +493,12 @@ class SourceTest extends TestCase
             $created = array_merge($created, $tables[1]);
         }
 
-        $diagnostics = file_get_contents(self::SRC . 'Http/Controllers/DiagnosticController.php');
-        $integrity = substr($diagnostics, strpos($diagnostics, 'function buildDataIntegrity'));
-        $master = substr($diagnostics, strpos($diagnostics, '$requiredTables'), 900);
+        $this->assertSame([], array_values(array_diff($created, self::GONE_TABLES, array_keys(Checks::TABLES))), 'Diagnostics leaves a table out');
 
-        foreach (array_diff($created, self::GONE_TABLES) as $table) {
-            $this->assertStringContainsString("'$table'", $integrity, "Data Integrity leaves out $table");
-            $this->assertStringContainsString("'$table'", $master, "Master Test leaves out $table");
-        }
+        // Both tabs that look at the tables have to read that one list.
+        $checks = file_get_contents(self::SRC . 'Services/Diagnostic/Checks.php');
+        $this->assertStringContainsString('array_filter(array_keys(self::TABLES), fn ($table) => ! Schema::hasTable($table))', $checks);
+        $this->assertStringContainsString('foreach (self::TABLES as $table => $holds)', $checks);
     }
 
     /** The Calendar and an FC's recent list are about broadcasts. A member shouting for help would only be noise there. */

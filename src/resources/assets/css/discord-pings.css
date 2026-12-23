@@ -3010,6 +3010,91 @@ div.discord-pings-wrapper div.tab-pane {
 }
 
 /* ============================================
+   Settings: side menu, sections, status
+   ============================================ */
+.discord-pings-wrapper .dp-settings-nav .nav-header {
+    background: rgba(102, 126, 234, 0.1);
+    border-left: 3px solid var(--pings-primary-start);
+    color: var(--pings-text-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 8px 15px;
+}
+
+.discord-pings-wrapper .dp-settings-nav .nav-link {
+    display: flex;
+    align-items: center;
+    color: #e2e8f0;
+    border-radius: var(--pings-radius-md);
+    margin: 3px 8px;
+    transition: background var(--pings-transition-normal);
+}
+
+.discord-pings-wrapper .dp-settings-nav .nav-link:hover {
+    background: rgba(102, 126, 234, 0.2);
+}
+
+.discord-pings-wrapper .dp-settings-nav .nav-link.active {
+    background: linear-gradient(135deg, var(--pings-primary-start) 0%, var(--pings-primary-end) 100%);
+    color: var(--pings-text-white);
+}
+
+.discord-pings-wrapper .dp-settings-nav .nav-link i {
+    flex: 0 0 20px;
+    text-align: center;
+    margin-right: 8px;
+}
+
+.discord-pings-wrapper .dp-settings-section {
+    display: none;
+}
+
+.discord-pings-wrapper .dp-settings-section.active {
+    display: block;
+}
+
+.discord-pings-wrapper .dp-settings-status {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+}
+
+.discord-pings-wrapper .dp-settings-status dt {
+    color: var(--pings-text-muted);
+    font-weight: 400;
+}
+
+.discord-pings-wrapper .dp-settings-status dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+}
+
+/* An alert that's switched off fades what it says it does, never its switch or name. */
+.discord-pings-wrapper .dp-feature[data-enabled="0"] .dp-feature-body {
+    opacity: 0.55;
+}
+
+.discord-pings-wrapper .color-badge {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-right: 5px;
+}
+
+.discord-pings-wrapper .copy-btn {
+    cursor: pointer;
+}
+
+.discord-pings-wrapper .dp-color-preview {
+    width: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* ============================================
    End of SeAT Broadcast design system
    ============================================ */
 

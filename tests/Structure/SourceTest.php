@@ -319,14 +319,74 @@ class SourceTest extends TestCase
     /** A browser sends nothing for an unticked box, so a switch read any other way can be switched on and never off. */
     public function test_every_switch_on_the_webhook_form_can_be_switched_off(): void
     {
-        preg_match_all('/type="checkbox"[^>]*?name="(\w+)"/s', file_get_contents(self::SRC . 'resources/views/webhooks/edit.blade.php'), $boxes);
+        preg_match_all('/type="checkbox"[^>]*?name="(\w+)"/s', file_get_contents(self::SRC . 'resources/views/config/partials/webhook-modal.blade.php'), $boxes);
         $controller = file_get_contents(self::SRC . 'Http/Controllers/WebhookController.php');
-        $update = substr($controller, strpos($controller, 'function update'));
+        [$store, $update] = [substr($controller, strpos($controller, 'function store'), strpos($controller, 'function update') - strpos($controller, 'function store')), substr($controller, strpos($controller, 'function update'))];
 
         $this->assertContains('is_active', $boxes[1]);
         foreach ($boxes[1] as $box) {
             $this->assertStringContainsString("'$box' => \$request->boolean('$box')", $update, "Unticking $box does not switch it off");
+            $this->assertStringContainsString("'$box' => \$request->boolean('$box')", $store, "Adding a webhook without $box switches it on");
         }
+    }
+
+    /** A name with no route is a 500 on whichever page prints it. */
+    public function test_every_route_named_in_the_source_exists(): void
+    {
+        preg_match_all("/->name\('([\w.-]+)'\)/", file_get_contents(self::SRC . 'Http/routes.php'), $named);
+        $used = [];
+        foreach (self::files('.php') as $file) {
+            preg_match_all("/\broute\('(discordpings\.[\w.-]+)'/", file_get_contents($file), $calls);
+            foreach ($calls[1] as $name) {
+                $used[$name] = basename($file);
+            }
+        }
+
+        $this->assertGreaterThan(40, count($used));
+        $this->assertSame([], array_diff_key($used, array_flip($named[1])));
+    }
+
+    /** @return string[] the sections in Settings' menu */
+    private static function settingsSections(): array
+    {
+        preg_match('/\$settingsGroups = \[(.*?)\n    \];/s', file_get_contents(self::SRC . 'resources/views/config/index.blade.php'), $menu);
+        preg_match_all("/^            \['([a-z-]+)',/m", $menu[1], $ids);
+
+        return $ids[1];
+    }
+
+    /** The browser never sends the section, so a save that goes "back" or names a wrong one opens Webhooks instead. */
+    public function test_every_settings_save_comes_back_to_a_section_that_exists(): void
+    {
+        $sections = self::settingsSections();
+        $this->assertCount(9, $sections);
+        foreach ($sections as $section) {
+            $this->assertFileExists(self::SRC . "resources/views/config/sections/$section.blade.php");
+        }
+
+        foreach (['DiscordConfigController', 'PingRequestButtonController', 'WebhookController'] as $name) {
+            $controller = file_get_contents(self::SRC . "Http/Controllers/$name.php");
+            preg_match_all("/(?:toSettings|validateForSettings|settingsAddress)\('([a-z-]+)'/", $controller, $named);
+
+            $this->assertNotEmpty($named[1], $name);
+            $this->assertSame([], array_values(array_diff($named[1], $sections)), "$name names a section Settings does not have");
+            $this->assertStringNotContainsString('redirect()->back()', $controller, $name);
+        }
+
+        foreach (self::files('.blade.php') as $file) {
+            preg_match_all("/route\('discordpings\.config'\) \}\}#([\w-]+)/", file_get_contents($file), $links);
+            $this->assertSame([], array_values(array_diff($links[1], $sections)), basename($file) . ' links to a section Settings does not have');
+        }
+    }
+
+    /** No form shows a webhook's SeAT roles, so a save that doesn't send them must not clear them. */
+    public function test_saving_a_webhook_leaves_its_roles_alone(): void
+    {
+        $controller = file_get_contents(self::SRC . 'Http/Controllers/WebhookController.php');
+        $update = substr($controller, strpos($controller, 'function update'));
+
+        $this->assertMatchesRegularExpression("/if \(\\\$request->has\('role_ids'\)\) \{\s*\\\$webhook->roles\(\)->sync\(/", $update);
+        $this->assertSame(1, substr_count($update, '->sync('));
     }
 
     /** A saved choice missing from its list is sent back empty, so saving anything else on the form would drop it. */
@@ -349,11 +409,11 @@ class SourceTest extends TestCase
     /** Without its own corporation on the list, a webhook's form shows "Any corporation" and saving takes the limit off. */
     public function test_a_webhooks_form_always_lists_the_corporation_it_is_limited_to(): void
     {
-        $controller = file_get_contents(self::SRC . 'Http/Controllers/WebhookController.php');
-        $edit = substr($controller, strpos($controller, 'function edit('), 600);
+        $controller = file_get_contents(self::SRC . 'Http/Controllers/DiscordConfigController.php');
+        $list = substr($controller, strpos($controller, 'function requestCorporations('), 1600);
 
-        $this->assertStringContainsString('$this->loadCorporations($webhook->corporation_id)', $edit);
-        $this->assertMatchesRegularExpression("/contains\('corporation_id', \\\$alreadyLimitedTo\)\) \{\s*\\\$corporations->push\(/", $controller);
+        $this->assertStringContainsString('$webhookCorporations = $this->requestCorporations($webhooks,', $controller);
+        $this->assertStringContainsString('$names[$corporationId] = $names[$corporationId] ?? \'Corporation \' . $corporationId;', $list);
     }
 
     /** A table Diagnostics leaves out can be missing on an install and still pass its checks. */
@@ -644,7 +704,7 @@ class SourceTest extends TestCase
             $this->assertSame([], self::linksToNowhere($source, $routes), basename($path) . ' links where no route is');
         }
 
-        $this->assertGreaterThan(15, $checked);
+        $this->assertGreaterThan(10, $checked);
     }
 
     public function test_the_calendar_puts_what_was_typed_in_as_text(): void

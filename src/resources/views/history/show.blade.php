@@ -4,7 +4,7 @@
 @section('page_header', 'Ping Details')
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=6">
+<link rel="stylesheet" href="{{ asset('vendor/discordpings/css/discord-pings.css') }}?v=7">
 <script src="{{ asset('vendor/discordpings/js/eve-time.js') }}?v=1" defer></script>
 @endpush
 

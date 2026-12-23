@@ -234,7 +234,7 @@ Route::group([
         ->name('discordpings.webhooks')
         ->middleware('can:discordpings.manage_webhooks');
     
-    Route::get('/webhooks/create', 'WebhookController@create')
+    Route::get('/webhooks/create', 'WebhookController@index')
         ->name('discordpings.webhooks.create')
         ->middleware('can:discordpings.manage_webhooks');
     
@@ -242,7 +242,7 @@ Route::group([
         ->name('discordpings.webhooks.store')
         ->middleware('can:discordpings.manage_webhooks');
     
-    Route::get('/webhooks/{id}/edit', 'WebhookController@edit')
+    Route::get('/webhooks/{id}/edit', 'WebhookController@index')
         ->name('discordpings.webhooks.edit')
         ->middleware('can:discordpings.manage_webhooks');
     

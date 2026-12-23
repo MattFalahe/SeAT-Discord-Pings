@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * The Discord roles operators can pick from, as two lists.
  *
- * listAvailableRoles() is for Add Role on the Settings > Discord Roles tab.
+ * listAvailableRoles() is for Add Role under Settings > Roles.
  * UNLIKE SM / MM's resolver of the same name, it deliberately does NOT query
  * the `discord_roles` table — SeAT Broadcast owns that table, it IS the
  * destination of the Add Role form, so pulling from it would be circular and
@@ -132,7 +132,7 @@ class DiscordRoleResolver
 
     /**
      * Every Discord role this SeAT knows about, for choosing one to ping: the
-     * Discord Roles tab first, because that's where the colours are, then
+     * Settings > Roles first, because that's where the colours are, then
      * whatever a connector has synced. A role found in several places comes
      * back once, with all of them in 'sources'.
      *
@@ -226,7 +226,7 @@ class DiscordRoleResolver
     // ---- Provider-specific queries ----
 
     /**
-     * The Discord Roles tab, without the ones switched off there.
+     * Settings > Roles, without the ones switched off there.
      */
     private static function rolesFromDiscordRoles(): array
     {

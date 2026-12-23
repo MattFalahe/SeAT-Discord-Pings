@@ -69,7 +69,7 @@ SeAT Broadcast works perfectly fine standalone — without Manager Core installe
 
 - 🩺 **Admin-only Diagnostic page** at `/discord-pings/diagnostic` (NOT in sidebar) with 6 tabs: Health Checks, Master Test, System Validation, Settings Health, Data Integrity, Broadcast Trace
 - 🩺 **Plugin Health reports**: tick "Receive Plugin Health reports" on a webhook in an admin channel to be told when a ping request button or a webhook will not work the next time somebody uses it. Sent when that changes, weekly while it lasts, and once when it's fixed
-- 🗺️ **Notification Routing Map** (last Settings tab) — read-only snapshot showing which webhooks fire for each event, with corp scope + active/dormant state
+- 🗺️ **Notification Routing Map** (Settings > Routing Map) — read-only snapshot showing which webhooks fire for each event, with corp scope + active/dormant state
 - 📚 **In-plugin Help & Documentation** with scenario-driven permissions docs, EVE→local time explanation, full feature reference
 
 ## Requirements
@@ -116,13 +116,15 @@ Two-tier model for scheduled-broadcast surfaces (Calendar, FC Opportunities, sch
 
 The Help & Documentation page inside the plugin has a **Permissions** section with six role recipes (Line Member / Solo FC / Regular FC / Fleet Coordinator / Auditor / Plugin Admin) showing the exact permission combinations to assign — start there.
 
-## Settings page (9 tabs)
+## Settings page
 
-| Tab | What lives here |
+One section at a time, from the menu on the left. Saving brings you back to the section you were in.
+
+| Section | What lives here |
 |---|---|
 | Webhooks | Create / edit / delete / test Discord webhooks. Per-webhook flags for structure + mining alerts and Plugin Health reports, corp scope, embed colour |
-| Discord Roles | Roles available for `@role` mentions in broadcasts |
-| Discord Channels | Pre-registered channels for inline `#channel` links |
+| Roles | Roles available for `@role` mentions in broadcasts |
+| Channels | Pre-registered channels for inline `#channel` links |
 | Staging Locations | Pre-registered staging spots for quick formup-location selection |
 | PAP Types | Configurable PAP categories (Strategic / Peacetime / CTA seeded by default) |
 | Send Form | Whether broadcasts may ping @everyone and @here, whether Send and Schedule start empty or from defaults, the defaults for every box but the message, and whether the FC name starts as the sender's main |
@@ -178,7 +180,7 @@ Quick checks if you can't reach the Diagnostic page:
 - **Webhook test fails**: verify the URL starts with `https://discord.com/api/webhooks/`. Confirm the webhook wasn't deleted in Discord
 - **Permission issues**: assign permissions via SeAT's Access Management UI. The Help & Documentation page's Permissions section has role recipes for the common patterns
 - **Sidebar entry missing for FC Opportunities**: requires Manager Core installed (class_exists detection). Structure Manager or Mining Manager fill the board, but the entry shows without them
-- **Mining extractions not appearing**: requires Mining Manager **v2.0.1+** (the version that ships the EventBus publisher). Check Settings > Structure Timers tab for the Mining Manager detection badge
+- **Mining extractions not appearing**: requires Mining Manager **v2.0.1+** (the version that ships the EventBus publisher). Check Settings > Structure Timers for the Mining Manager detection badge
 - **Stale data**: run `docker compose exec front php artisan migrate:status` to confirm all migrations applied (look for `Yes` next to every `discord_*` migration)
 
 ## Rate limits

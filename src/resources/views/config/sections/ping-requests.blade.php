@@ -23,7 +23,6 @@
     .prb-section-head .prb-col-tools, .prb-section-row .prb-row-tools { flex: 0 0 102px; }
     .prb-start { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
     .prb-tick-col { width: 1%; }
-    .prb-head { gap: 6px; }
     .prb-head-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
     @media (max-width: 575.98px) {
         .prb-section-head { display: none; }
@@ -34,164 +33,167 @@
 </style>
 @endpush
 
-<div class="d-flex justify-content-between align-items-center flex-wrap mb-3 prb-head">
-    <h4 class="mb-0">Ping Requests</h4>
-    <div class="prb-head-tools">
-        @if($requestButtons->isEmpty())
-            <form method="POST" action="{{ route('discordpings.config.ping-requests.examples') }}" style="display: inline;">
-                @csrf
-                <button type="submit" class="btn btn-pings-secondary">
-                    <i class="fas fa-magic"></i> Load examples
+<div class="card card-dark">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-hand-paper"></i> Ping Requests</h3>
+        <div class="card-tools prb-head-tools">
+            @if($requestButtons->isEmpty())
+                <form method="POST" action="{{ route('discordpings.config.ping-requests.examples') }}" style="display: inline;">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-pings-secondary">
+                        <i class="fas fa-magic"></i> Load examples
+                    </button>
+                </form>
+            @else
+                <button type="button" class="btn btn-sm btn-danger js-prb-delete-ticked" disabled>
+                    <i class="fas fa-trash"></i> Delete selected <span class="js-prb-ticked-count"></span>
                 </button>
-            </form>
-        @else
-            <button type="button" class="btn btn-danger js-prb-delete-ticked" disabled>
-                <i class="fas fa-trash"></i> Delete selected <span class="js-prb-ticked-count"></span>
+                <button type="button" class="btn btn-sm btn-danger js-prb-delete-all">
+                    <i class="fas fa-trash-alt"></i> Delete all
+                </button>
+            @endif
+            <button type="button" class="btn btn-sm btn-pings-primary js-add-request-button">
+                <i class="fas fa-plus"></i> Add Button
             </button>
-            <button type="button" class="btn btn-danger js-prb-delete-all">
-                <i class="fas fa-trash-alt"></i> Delete all
-            </button>
-        @endif
-        <button type="button" class="btn btn-pings-primary js-add-request-button">
-            <i class="fas fa-plus"></i> Add Button
-        </button>
+        </div>
     </div>
-</div>
+    <div class="card-body">
+        <p class="text-muted">
+            Buttons line members can press to ask for help or for a fleet. Each one posts to its webhook and pings its role.
+            Members need <code>View SeAT Broadcast</code> and <code>Line Member</code> to see them.
+        </p>
 
-<p class="text-muted">
-    Buttons line members can press to ask for help or for a fleet. Each one posts to its webhook and pings its role.
-    Members need <code>View SeAT Broadcast</code> and <code>Line Member</code> to see them.
-</p>
-
-<div class="table-responsive">
-    <table class="table table-striped table-hover" style="width:100%">
-        <thead>
-            <tr>
-                <th class="prb-tick-col">
-                    @if($requestButtons->isNotEmpty())
-                        <div class="custom-control custom-checkbox">
-                            <input type="checkbox" class="custom-control-input js-prb-tick-all" id="prb_tick_all" autocomplete="off">
-                            <label class="custom-control-label" for="prb_tick_all"><span class="sr-only">Tick every button</span></label>
-                        </div>
-                    @endif
-                </th>
-                <th>Button</th>
-                <th>Webhook</th>
-                <th>Pings</th>
-                <th>Cooldown</th>
-                <th>Visible to</th>
-                <th>Status</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($requestButtons as $button)
-                <tr>
-                    <td class="prb-tick-col">
-                        <div class="custom-control custom-checkbox">
-                            <input type="checkbox" class="custom-control-input js-prb-tick" id="prb_tick_{{ $button->id }}" value="{{ $button->id }}" autocomplete="off">
-                            <label class="custom-control-label" for="prb_tick_{{ $button->id }}"><span class="sr-only">Tick {{ $button->name }}</span></label>
-                        </div>
-                    </td>
-                    <td>
-                        <strong>{{ $button->name }}</strong>
-                        <br>
-                        @if($button->isEmergency())
-                            <span class="badge badge-danger">Emergency</span>
-                        @else
-                            <span class="badge badge-info">Request</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if($button->webhook)
-                            {{ $button->webhook->name }}
-                        @else
-                            <span class="text-muted">None</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if($button->mention_role_id)
-                            {{ $pickerRoleNames[$button->mention_role_id] ?? ('Role ' . $button->mention_role_id) }}
-                        @else
-                            <span class="text-muted">Nobody</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if($button->isEmergency())
-                            <span class="text-muted">None, posts at once</span>
-                        @elseif($button->cooldown_minutes > 0)
-                            {{ $button->cooldown_minutes }} min
-                        @else
-                            <span class="text-muted">None</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if(empty($button->audience_permissions) && ! $button->corporation_id && ! $button->alliance_id)
-                            <span class="text-muted">Every line member</span>
-                        @endif
-                        @foreach($button->audience_permissions ?? [] as $permission)
-                            <span class="badge badge-secondary">{{ $audienceOptions[$permission] ?? $permission }}</span>
-                        @endforeach
-                        @if($button->corporation_id)
-                            <span class="badge badge-info">{{ $requestCorporations[$button->corporation_id] ?? ('Corporation ' . $button->corporation_id) }}</span>
-                        @endif
-                        @if($button->alliance_id)
-                            <span class="badge badge-info">{{ $requestAlliances[$button->alliance_id] ?? ('Alliance ' . $button->alliance_id) }}</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if(! $button->webhook)
-                            <span class="badge badge-danger">No webhook</span>
-                        @elseif(! $button->webhook->is_active)
-                            <span class="badge badge-warning">Webhook off</span>
-                        @elseif($button->is_active)
-                            <span class="badge badge-success">Active</span>
-                        @else
-                            <span class="badge badge-secondary">Off</span>
-                        @endif
-                    </td>
-                    <td>
-                        <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-pings-secondary js-edit-request-button" title="Edit"
-                                    data-button="{{ json_encode([
-                                        'id' => $button->id,
-                                        'name' => $button->name,
-                                        'type' => $button->type,
-                                        'webhook_id' => $button->webhook_id,
-                                        'mention_role' => $button->mention_role_id ? '<@&' . $button->mention_role_id . '>' : '',
-                                        'ping_notice' => $button->ping_notice,
-                                        'sections' => $button->sectionRows(),
-                                        'cooldown_minutes' => $button->cooldown_minutes,
-                                        'corporation_id' => $button->corporation_id,
-                                        'alliance_id' => $button->alliance_id,
-                                        'audience_permissions' => $button->audience_permissions ?? [],
-                                        'sort_order' => $button->sort_order,
-                                        'is_active' => $button->is_active,
-                                        'answer_defaults' => $button->answer_defaults ?: (object) [],
-                                    ]) }}">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button type="button" class="btn btn-pings-secondary js-toggle-request-button" data-id="{{ $button->id }}" title="Switch on or off">
-                                <i class="fas fa-power-off"></i>
-                            </button>
-                            <form method="POST" action="{{ route('discordpings.config.ping-requests.destroy', $button->id) }}" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-danger" title="Delete"
-                                        onclick="return confirm('Delete this button? Any forms members saved for it go with it.')">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        </div>
-                    </td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="8" class="text-center text-muted">No buttons yet. Add one, or load the examples to start from.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover" style="width:100%">
+                <thead>
+                    <tr>
+                        <th class="prb-tick-col">
+                            @if($requestButtons->isNotEmpty())
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input js-prb-tick-all" id="prb_tick_all" autocomplete="off">
+                                    <label class="custom-control-label" for="prb_tick_all"><span class="sr-only">Tick every button</span></label>
+                                </div>
+                            @endif
+                        </th>
+                        <th>Button</th>
+                        <th>Webhook</th>
+                        <th>Pings</th>
+                        <th>Cooldown</th>
+                        <th>Visible to</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($requestButtons as $button)
+                        <tr>
+                            <td class="prb-tick-col">
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input js-prb-tick" id="prb_tick_{{ $button->id }}" value="{{ $button->id }}" autocomplete="off">
+                                    <label class="custom-control-label" for="prb_tick_{{ $button->id }}"><span class="sr-only">Tick {{ $button->name }}</span></label>
+                                </div>
+                            </td>
+                            <td>
+                                <strong>{{ $button->name }}</strong>
+                                <br>
+                                @if($button->isEmergency())
+                                    <span class="badge badge-danger">Emergency</span>
+                                @else
+                                    <span class="badge badge-info">Request</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if($button->webhook)
+                                    {{ $button->webhook->name }}
+                                @else
+                                    <span class="text-muted">None</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if($button->mention_role_id)
+                                    {{ $pickerRoleNames[$button->mention_role_id] ?? ('Role ' . $button->mention_role_id) }}
+                                @else
+                                    <span class="text-muted">Nobody</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if($button->isEmergency())
+                                    <span class="text-muted">None, posts at once</span>
+                                @elseif($button->cooldown_minutes > 0)
+                                    {{ $button->cooldown_minutes }} min
+                                @else
+                                    <span class="text-muted">None</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if(empty($button->audience_permissions) && ! $button->corporation_id && ! $button->alliance_id)
+                                    <span class="text-muted">Every line member</span>
+                                @endif
+                                @foreach($button->audience_permissions ?? [] as $permission)
+                                    <span class="badge badge-secondary">{{ $audienceOptions[$permission] ?? $permission }}</span>
+                                @endforeach
+                                @if($button->corporation_id)
+                                    <span class="badge badge-info">{{ $requestCorporations[$button->corporation_id] ?? ('Corporation ' . $button->corporation_id) }}</span>
+                                @endif
+                                @if($button->alliance_id)
+                                    <span class="badge badge-info">{{ $requestAlliances[$button->alliance_id] ?? ('Alliance ' . $button->alliance_id) }}</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if(! $button->webhook)
+                                    <span class="badge badge-danger">No webhook</span>
+                                @elseif(! $button->webhook->is_active)
+                                    <span class="badge badge-warning">Webhook off</span>
+                                @elseif($button->is_active)
+                                    <span class="badge badge-success">Active</span>
+                                @else
+                                    <span class="badge badge-secondary">Off</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-pings-secondary js-edit-request-button" title="Edit"
+                                            data-button="{{ json_encode([
+                                                'id' => $button->id,
+                                                'name' => $button->name,
+                                                'type' => $button->type,
+                                                'webhook_id' => $button->webhook_id,
+                                                'mention_role' => $button->mention_role_id ? '<@&' . $button->mention_role_id . '>' : '',
+                                                'ping_notice' => $button->ping_notice,
+                                                'sections' => $button->sectionRows(),
+                                                'cooldown_minutes' => $button->cooldown_minutes,
+                                                'corporation_id' => $button->corporation_id,
+                                                'alliance_id' => $button->alliance_id,
+                                                'audience_permissions' => $button->audience_permissions ?? [],
+                                                'sort_order' => $button->sort_order,
+                                                'is_active' => $button->is_active,
+                                                'answer_defaults' => $button->answer_defaults ?: (object) [],
+                                            ]) }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-pings-secondary js-toggle-request-button" data-id="{{ $button->id }}" title="Switch on or off">
+                                        <i class="fas fa-power-off"></i>
+                                    </button>
+                                    <form method="POST" action="{{ route('discordpings.config.ping-requests.destroy', $button->id) }}" style="display: inline;">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-danger" title="Delete"
+                                                onclick="return confirm('Delete this button? Any forms members saved for it go with it.')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">No buttons yet. Add one, or load the examples to start from.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
 <form method="POST" action="{{ route('discordpings.config.ping-requests.destroy-many') }}" id="prb_delete_many" class="d-none">
@@ -358,7 +360,7 @@
                         <small class="text-muted d-block mb-2">
                             What the Send form starts with when an FC answers a request from this button, from the link in its Discord message
                             or from FC Opportunities. The message starts as what the member wrote, and the FC fills in where to form up and the doctrine.
-                            Anything left empty here comes from the Send Form tab.
+                            Anything left empty here comes from Send Form.
                         </small>
                         <div class="row">
                             <div class="col-md-6 form-group">

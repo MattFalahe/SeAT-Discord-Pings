@@ -9,6 +9,7 @@ use DiscordPings\Services\MemberMentions;
 use DiscordPings\Services\PingRequests\Sections;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use DiscordPings\Http\Controllers\Concerns\ComesBackToSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,8 @@ use Illuminate\Validation\ValidationException;
  */
 class PingRequestButtonController extends Controller
 {
+    use ComesBackToSettings;
+
     /** They arrive switched off with no webhook, so loading them can't start posting anywhere. */
     private const EXAMPLES = [
         [
@@ -50,14 +53,14 @@ class PingRequestButtonController extends Controller
     {
         PingRequestButton::create($this->validated($request));
 
-        return redirect()->back()->with('success', 'Button added.');
+        return $this->toSettings('ping-requests')->with('success', 'Button added.');
     }
 
     public function update(Request $request, $id)
     {
         PingRequestButton::findOrFail($id)->update($this->validated($request));
 
-        return redirect()->back()->with('success', 'Button saved.');
+        return $this->toSettings('ping-requests')->with('success', 'Button saved.');
     }
 
     public function toggle($id)
@@ -77,7 +80,7 @@ class PingRequestButtonController extends Controller
     {
         PingRequestButton::findOrFail($id)->delete();
 
-        return redirect()->back()->with('success', 'Button deleted, along with the forms members had saved for it.');
+        return $this->toSettings('ping-requests')->with('success', 'Button deleted, along with the forms members had saved for it.');
     }
 
     /**
@@ -86,7 +89,7 @@ class PingRequestButtonController extends Controller
      */
     public function destroyMany(Request $request)
     {
-        $data = $request->validate([
+        $data = $this->validateForSettings('ping-requests', $request, [
             'all' => 'sometimes|boolean',
             'ids' => 'sometimes|array',
             'ids.*' => 'integer',
@@ -97,18 +100,18 @@ class PingRequestButtonController extends Controller
         } elseif (! empty($data['ids'])) {
             $buttons = PingRequestButton::whereIn('id', $data['ids'])->get();
         } else {
-            return redirect()->back()->with('error', 'Nothing deleted. Tick the buttons you want to delete first.');
+            return $this->toSettings('ping-requests')->with('error', 'Nothing deleted. Tick the buttons you want to delete first.');
         }
 
         if ($buttons->isEmpty()) {
-            return redirect()->back()->with('error', 'Nothing deleted. Those buttons were already gone.');
+            return $this->toSettings('ping-requests')->with('error', 'Nothing deleted. Those buttons were already gone.');
         }
 
         DB::transaction(function () use ($buttons) {
             $buttons->each->delete();
         });
 
-        return redirect()->back()->with('success', $buttons->count() === 1
+        return $this->toSettings('ping-requests')->with('success', $buttons->count() === 1
             ? 'Button deleted, along with the forms members had saved for it.'
             : $buttons->count() . ' buttons deleted, along with the forms members had saved for them.');
     }
@@ -122,7 +125,7 @@ class PingRequestButtonController extends Controller
             $added += $button->wasRecentlyCreated ? 1 : 0;
         }
 
-        return redirect()->back()->with('success', $added . ' example buttons added, switched off. Give each one a webhook and switch it on.');
+        return $this->toSettings('ping-requests')->with('success', $added . ' example buttons added, switched off. Give each one a webhook and switch it on.');
     }
 
     /** Rows for a format pasted into the form, so the guessing lives in one place. */
@@ -135,7 +138,7 @@ class PingRequestButtonController extends Controller
 
     private function validated(Request $request): array
     {
-        $data = $request->validate([
+        $data = $this->validateForSettings('ping-requests', $request, [
             'name' => 'required|string|max:100',
             'type' => 'required|in:' . PingRequestButton::TYPE_EMERGENCY . ',' . PingRequestButton::TYPE_REQUEST,
             'webhook_id' => 'nullable|integer|exists:discord_webhooks,id',
@@ -168,7 +171,8 @@ class PingRequestButtonController extends Controller
         $roleId = $mention === '' ? null : DiscordRole::parseRoleId($mention);
 
         if ($mention !== '' && ($roleId === null || strlen($roleId) > 25)) {
-            throw ValidationException::withMessages(['mention_role' => 'Use a role ID, or a mention like <@&123456789>.']);
+            throw ValidationException::withMessages(['mention_role' => 'Use a role ID, or a mention like <@&123456789>.'])
+                ->redirectTo($this->settingsAddress('ping-requests'));
         }
 
         $active = $request->boolean('is_active');

@@ -43,7 +43,7 @@
                         @endforelse
                         @can('discordpings.manage_webhooks')
                             <div class="dropdown-divider"></div>
-                            <a class="dropdown-item" href="{{ route('discordpings.config') }}#stagings-tab">
+                            <a class="dropdown-item" href="{{ route('discordpings.config') }}#stagings">
                                 <i class="fas fa-cog"></i> Configure Stagings
                             </a>
                         @endcan

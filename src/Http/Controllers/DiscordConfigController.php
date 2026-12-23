@@ -3,6 +3,7 @@
 namespace DiscordPings\Http\Controllers;
 
 use Illuminate\Routing\Controller;
+use DiscordPings\Http\Controllers\Concerns\ComesBackToSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +15,8 @@ use DiscordPings\Models\StagingLocation;
 use DiscordPings\Models\PapType;
 use DiscordPings\Models\PingRequestButton;
 use DiscordPings\Models\PluginSetting;
+use DiscordPings\Models\TacticalEvent;
+use DiscordPings\Models\PingHistory;
 use DiscordPings\Helpers\DiscordHelper;
 use DiscordPings\Services\BroadcastForm;
 use DiscordPings\Services\MassMentions;
@@ -22,6 +25,8 @@ use DiscordPings\Services\DiscordRoleResolver;
 
 class DiscordConfigController extends Controller
 {
+    use ComesBackToSettings;
+
     /**
      * Show Discord configuration page
      */
@@ -33,7 +38,7 @@ class DiscordConfigController extends Controller
         $stagings = StagingLocation::all();
         $papTypes = PapType::ordered()->get();
 
-        // Structure Timers tab: current opt-out state + integration detection.
+        // Structure Timers section: current opt-out state + integration detection.
         $structureAlertsEnabled = PluginSetting::getBool('structure_alerts_enabled', true);
         $miningAlertsEnabled = PluginSetting::getBool('mining_alerts_enabled', true);
         $managerCoreInstalled = class_exists('\ManagerCore\Services\EventBus');
@@ -44,7 +49,7 @@ class DiscordConfigController extends Controller
             (int) config('discordpings.structure_events.formup_offset_minutes', 30)
         );
 
-        // Routing Map tab: which webhooks fire for each event the plugin
+        // Routing Map section: which webhooks fire for each event the plugin
         // reacts to, with corp scope and active/inactive status. Read-only
         // snapshot — operators verify "what fires where" at a glance
         // without clicking through every webhook.
@@ -63,7 +68,7 @@ class DiscordConfigController extends Controller
                 ->filter()->unique()->all()
         );
 
-        // Discord Roles tab: connector-sourced picker for the Add Role modal.
+        // Roles section: connector-sourced picker for the Add Role modal.
         // Empty array when no connector plugin is detected — the picker
         // button is hidden and operators fall back to manual snowflake entry.
         // Already-added roles are filtered out by the resolver so we don't
@@ -72,14 +77,19 @@ class DiscordConfigController extends Controller
         $connectorAvailable  = DiscordRoleResolver::isAvailable();
         $connectorProviderLabel = DiscordRoleResolver::providerLabel();
 
-        // Ping Requests tab.
+        // Ping Requests section.
         $requestButtons = PingRequestButton::with('webhook')->orderBy('sort_order')->orderBy('name')->get();
         $requestCorporations = $this->requestCorporations($requestButtons);
         $requestAlliances = $this->requestAlliances($requestButtons);
         $audienceOptions = PingRequestButton::audienceOptions();
         $pickerRoles = DiscordRoleResolver::listRoles();
 
-        // Send Form tab.
+        // The webhook form's corporations: the ones a button can use, and any that already has a timer here.
+        $webhookCorporations = $this->requestCorporations($webhooks, $this->timerCorporations());
+
+        [$sentLastDay, $failedLastDay] = $this->lastDay();
+
+        // Send Form section.
         $sendFormMode = BroadcastForm::mode();
         $sendFormDefaults = BroadcastForm::saved();
         $doctrineNames = collect(DiscordHelper::listFittingDoctrines())->pluck('name')->filter()->unique()->values()->all();
@@ -92,7 +102,8 @@ class DiscordConfigController extends Controller
             'alertWebhooks', 'miningAlertWebhooks', 'healthWebhooks', 'routingCorpNames',
             'connectorRoles', 'connectorAvailable', 'connectorProviderLabel',
             'requestButtons', 'requestCorporations', 'requestAlliances', 'audienceOptions', 'pickerRoles',
-            'sendFormMode', 'sendFormDefaults', 'doctrineNames'
+            'sendFormMode', 'sendFormDefaults', 'doctrineNames',
+            'webhookCorporations', 'sentLastDay', 'failedLastDay'
         ));
     }
 
@@ -103,7 +114,7 @@ class DiscordConfigController extends Controller
      */
     public function updateSendDefaults(Request $request)
     {
-        $validated = $request->validate([
+        $validated = $this->validateForSettings('send-form', $request, [
             'send_form_mode' => 'required|in:' . BroadcastForm::EMPTY . ',' . BroadcastForm::DEFAULTS,
             'webhook_id' => 'nullable|integer|exists:discord_webhooks,id',
             'embed_type' => 'nullable|in:' . implode(',', BroadcastForm::EMBED_TYPES),
@@ -122,10 +133,10 @@ class DiscordConfigController extends Controller
         try {
             BroadcastForm::save($validated['send_form_mode'], $validated);
 
-            return redirect()->back()->with('success', 'Send form settings saved.');
+            return $this->toSettings('send-form')->with('success', 'Send form settings saved.');
         } catch (\Exception $e) {
             Log::error('Discord Pings send form settings error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to save the send form settings.');
+            return $this->toSettings('send-form')->with('error', 'Failed to save the send form settings.');
         }
     }
 
@@ -137,21 +148,21 @@ class DiscordConfigController extends Controller
                 PluginSetting::setValue(MassMentions::setting($which), $request->boolean('allow_' . $which) ? '1' : '0');
             }
 
-            return redirect()->back()->with('success', '@everyone and @here settings saved.');
+            return $this->toSettings('send-form')->with('success', '@everyone and @here settings saved.');
         } catch (\Exception $e) {
             Log::error('Discord Pings @everyone and @here settings error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to save the @everyone and @here settings.');
+            return $this->toSettings('send-form')->with('error', 'Failed to save the @everyone and @here settings.');
         }
     }
 
     /**
-     * Corporations a button can be limited to: the ones with members on this
-     * SeAT, plus any a button already names, so that editing a button can't
-     * quietly drop its limit.
+     * Corporations a button or a webhook can be limited to: the ones with
+     * members on this SeAT, plus any that one already names, so that editing
+     * it can't quietly drop its limit.
      *
      * @return array<int, string> names by corporation id
      */
-    private function requestCorporations($buttons): array
+    private function requestCorporations($limited, array $alsoOffer = []): array
     {
         try {
             $names = DB::table('refresh_tokens')
@@ -162,11 +173,11 @@ class DiscordConfigController extends Controller
                 ->pluck('corporation_infos.name', 'corporation_infos.corporation_id')
                 ->toArray();
         } catch (\Throwable $e) {
-            Log::warning('[DiscordPings] Could not list corporations for Ping Requests: ' . $e->getMessage());
+            Log::warning('[DiscordPings] Could not list corporations for Settings: ' . $e->getMessage());
             $names = [];
         }
 
-        $used = $buttons->pluck('corporation_id')->filter()->unique()->all();
+        $used = $limited->pluck('corporation_id')->merge($alsoOffer)->filter()->unique()->all();
         $names += $this->resolveCorporationNames(array_values(array_diff($used, array_keys($names))));
 
         foreach ($used as $corporationId) {
@@ -176,6 +187,28 @@ class DiscordConfigController extends Controller
         asort($names, SORT_NATURAL | SORT_FLAG_CASE);
 
         return $names;
+    }
+
+    /** @return int[] corporations with a timer on FC Opportunities */
+    private function timerCorporations(): array
+    {
+        try {
+            return TacticalEvent::whereNotNull('corporation_id')->distinct()->pluck('corporation_id')->all();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /** Sent and failed broadcasts since this time yesterday, or nulls when they can't be counted. */
+    private function lastDay(): array
+    {
+        try {
+            $recent = fn (string $status) => PingHistory::where('created_at', '>=', now()->subDay())->where('status', $status)->count();
+
+            return [$recent('sent'), $recent('failed')];
+        } catch (\Throwable $e) {
+            return [null, null];
+        }
     }
 
     /**
@@ -215,7 +248,7 @@ class DiscordConfigController extends Controller
     }
 
     /**
-     * Look up corporation names for a set of IDs (for the Routing Map tab).
+     * Look up corporation names for a set of IDs (for the Routing Map).
      * Defensive: returns an empty array when corporation_infos is missing
      * or the query fails. Caller falls back to displaying raw IDs.
      */
@@ -245,7 +278,7 @@ class DiscordConfigController extends Controller
     public function storeRole(Request $request)
     {
         try {
-            $validated = $request->validate([
+            $validated = $this->validateForSettings('roles', $request, [
                 'name' => 'required|string|max:255',
                 'role_id' => 'required|string|max:255',
                 'color' => 'nullable|string|regex:/^#[0-9A-Fa-f]{6}$/',
@@ -257,7 +290,7 @@ class DiscordConfigController extends Controller
             
             // Check if role already exists
             if (DiscordRole::where('role_id', $roleId)->exists()) {
-                return redirect()->back()->with('error', 'This Discord role is already configured.');
+                return $this->toSettings('roles')->with('error', 'This Discord role is already configured.');
             }
             
             DiscordRole::create([
@@ -270,13 +303,13 @@ class DiscordConfigController extends Controller
                 'created_by' => auth()->id(),
             ]);
             
-            return redirect()->back()->with('success', 'Discord role added successfully!');
+            return $this->toSettings('roles')->with('success', 'Discord role added successfully!');
             
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
             Log::error('Discord role creation error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to add Discord role.');
+            return $this->toSettings('roles')->with('error', 'Failed to add Discord role.');
         }
     }
     
@@ -286,7 +319,7 @@ class DiscordConfigController extends Controller
     public function storeChannel(Request $request)
     {
         try {
-            $validated = $request->validate([
+            $validated = $this->validateForSettings('channels', $request, [
                 'name' => 'required|string|max:255',
                 'channel_url' => 'required|url|regex:/discord\.com\/channels\/\d+\/\d+/',
                 'channel_type' => 'nullable|string|in:text,voice,announcement,forum,stage',
@@ -297,12 +330,12 @@ class DiscordConfigController extends Controller
             $parsed = DiscordChannel::parseChannelUrl($validated['channel_url']);
             
             if (!$parsed) {
-                return redirect()->back()->with('error', 'Invalid Discord channel URL format.');
+                return $this->toSettings('channels')->with('error', 'Invalid Discord channel URL format.');
             }
             
             // Check if channel already exists
             if (DiscordChannel::where('channel_id', $parsed['channel_id'])->exists()) {
-                return redirect()->back()->with('error', 'This Discord channel is already configured.');
+                return $this->toSettings('channels')->with('error', 'This Discord channel is already configured.');
             }
             
             DiscordChannel::create([
@@ -316,13 +349,13 @@ class DiscordConfigController extends Controller
                 'created_by' => auth()->id(),
             ]);
             
-            return redirect()->back()->with('success', 'Discord channel added successfully!');
+            return $this->toSettings('channels')->with('success', 'Discord channel added successfully!');
             
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
             Log::error('Discord channel creation error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to add Discord channel.');
+            return $this->toSettings('channels')->with('error', 'Failed to add Discord channel.');
         }
     }
     
@@ -332,7 +365,7 @@ class DiscordConfigController extends Controller
     public function storeStaging(Request $request)
     {
         try {
-            $validated = $request->validate([
+            $validated = $this->validateForSettings('stagings', $request, [
                 'name' => 'required|string|max:255',
                 'system_name' => 'required|string|max:255',
                 'structure_name' => 'nullable|string|max:255',
@@ -355,13 +388,13 @@ class DiscordConfigController extends Controller
                 'created_by' => auth()->id(),
             ]);
             
-            return redirect()->back()->with('success', 'Staging location added successfully!');
+            return $this->toSettings('stagings')->with('success', 'Staging location added successfully!');
             
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
             Log::error('Staging location creation error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to add staging location.');
+            return $this->toSettings('stagings')->with('error', 'Failed to add staging location.');
         }
     }
     
@@ -374,10 +407,10 @@ class DiscordConfigController extends Controller
             $role = DiscordRole::findOrFail($id);
             $role->delete();
             
-            return redirect()->back()->with('success', 'Discord role removed successfully!');
+            return $this->toSettings('roles')->with('success', 'Discord role removed successfully!');
         } catch (\Exception $e) {
             Log::error('Discord role deletion error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to remove Discord role.');
+            return $this->toSettings('roles')->with('error', 'Failed to remove Discord role.');
         }
     }
     
@@ -390,10 +423,10 @@ class DiscordConfigController extends Controller
             $channel = DiscordChannel::findOrFail($id);
             $channel->delete();
             
-            return redirect()->back()->with('success', 'Discord channel removed successfully!');
+            return $this->toSettings('channels')->with('success', 'Discord channel removed successfully!');
         } catch (\Exception $e) {
             Log::error('Discord channel deletion error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to remove Discord channel.');
+            return $this->toSettings('channels')->with('error', 'Failed to remove Discord channel.');
         }
     }
     
@@ -406,10 +439,10 @@ class DiscordConfigController extends Controller
             $staging = StagingLocation::findOrFail($id);
             $staging->delete();
             
-            return redirect()->back()->with('success', 'Staging location removed successfully!');
+            return $this->toSettings('stagings')->with('success', 'Staging location removed successfully!');
         } catch (\Exception $e) {
             Log::error('Staging location deletion error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to remove staging location.');
+            return $this->toSettings('stagings')->with('error', 'Failed to remove staging location.');
         }
     }
     
@@ -470,7 +503,7 @@ class DiscordConfigController extends Controller
     public function storePapType(Request $request)
     {
         try {
-            $validated = $request->validate([
+            $validated = $this->validateForSettings('pap-types', $request, [
                 'name' => 'required|string|max:100|unique:discord_pap_types,name',
                 'sort_order' => 'nullable|integer|min:0',
             ]);
@@ -481,13 +514,13 @@ class DiscordConfigController extends Controller
                 'is_active'  => true,
             ]);
 
-            return redirect()->back()->with('success', 'PAP type added successfully!');
+            return $this->toSettings('pap-types')->with('success', 'PAP type added successfully!');
 
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
             Log::error('PAP type creation error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to add PAP type: ' . $e->getMessage());
+            return $this->toSettings('pap-types')->with('error', 'Failed to add PAP type: ' . $e->getMessage());
         }
     }
 
@@ -498,10 +531,10 @@ class DiscordConfigController extends Controller
     {
         try {
             PapType::findOrFail($id)->delete();
-            return redirect()->back()->with('success', 'PAP type removed successfully!');
+            return $this->toSettings('pap-types')->with('success', 'PAP type removed successfully!');
         } catch (\Exception $e) {
             Log::error('PAP type deletion error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to remove PAP type.');
+            return $this->toSettings('pap-types')->with('error', 'Failed to remove PAP type.');
         }
     }
 
@@ -570,10 +603,10 @@ class DiscordConfigController extends Controller
             $formupOffset = max(5, min(720, $formupOffset));
             PluginSetting::setValue('formup_offset_minutes', (string) $formupOffset);
 
-            return redirect()->back()->with('success', 'Structure timer settings saved.');
+            return $this->toSettings('structure-timers')->with('success', 'Structure timer settings saved.');
         } catch (\Exception $e) {
             Log::error('Discord Pings structure timer settings error: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to save structure timer settings.');
+            return $this->toSettings('structure-timers')->with('error', 'Failed to save structure timer settings.');
         }
     }
 }

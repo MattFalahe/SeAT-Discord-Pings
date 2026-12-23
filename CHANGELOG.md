@@ -5,6 +5,23 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ---
 
+## Unreleased: 3.0.0 "Eclipse"
+
+**Backwards compatible.** No migration. Every setting stays as it was.
+
+### ⚙️ Settings
+
+- **Settings has a side menu instead of nine tabs.** The sections are grouped under Discord, Fleets, Alerts and Members, and a Status box under the menu counts your active webhooks and what was sent and failed in the last 24 hours.
+- **Webhooks are added and edited in a pop-up on Settings.** Their separate pages are gone, and old links to them open Settings > Webhooks. A new webhook can be saved switched off.
+- **Saving brings you back to the section you were in**, and the address keeps the section, so you can bookmark one. If a webhook can't be saved, the pop-up opens again with what you typed and the reason.
+- A webhook's Corporation Scope lists the corporations with members on your SeAT, any with a timer on FC Opportunities, and any a webhook is already limited to, instead of every corporation SeAT has ever seen.
+
+### 🐛 Bug Fixes
+
+- Fixed: saving a webhook cleared the SeAT roles stored for it, which no form shows.
+
+---
+
 ## 🧹 Version 2.0.3 — *December 2026*
 
 **Loose Ends.** Fixes for settings that didn't save what you picked, and for two places that showed more than they should.

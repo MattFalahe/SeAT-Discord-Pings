@@ -389,6 +389,19 @@ class SourceTest extends TestCase
         $this->assertSame(1, substr_count($update, '->sync('));
     }
 
+    /** The menu and the page have to agree, or a link leads to a refusal or a page has no link. */
+    public function test_the_wider_permission_opens_its_page_and_its_menu_entry_alone(): void
+    {
+        $routes = str_replace("\r\n", "\n", file_get_contents(self::SRC . 'Http/routes.php'));
+        $menu = file_get_contents(self::SRC . 'Config/Menu/package.sidebar.php');
+
+        foreach ([['history', 'view_history', 'view_all_history', 2], ['templates', 'manage_templates', 'manage_global_templates', 7]] as [$page, $own, $all, $count]) {
+            $this->assertSame($count, substr_count($routes, "CanAny::class . ':discordpings.$own,discordpings.$all'"), $page);
+            $this->assertStringNotContainsString("'can:discordpings.$own'", $routes, $page);
+            $this->assertMatchesRegularExpression("/'route' => 'discordpings\.$page',\s*'permission' => \['discordpings\.$own', 'discordpings\.$all'\]/", $menu, $page);
+        }
+    }
+
     /** A saved choice missing from its list is sent back empty, so saving anything else on the form would drop it. */
     public function test_settings_lists_keep_a_saved_choice_that_was_switched_off(): void
     {

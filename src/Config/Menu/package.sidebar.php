@@ -24,7 +24,7 @@ $entries = [
         'label' => 'discordpings::menu.history',
         'icon'  => 'fas fa-history',
         'route' => 'discordpings.history',
-        'permission' => 'discordpings.view_history',
+        'permission' => ['discordpings.view_history', 'discordpings.view_all_history'],
     ],
     // Scheduled + Calendar + FC Opportunities are all "FC tier" surfaces —
     // gated by discordpings.send. Tier 1 users see only their own pings;
@@ -70,7 +70,7 @@ $entries = array_merge($entries, [
         'label' => 'discordpings::menu.templates',
         'icon'  => 'fas fa-file-alt',
         'route' => 'discordpings.templates',
-        'permission' => 'discordpings.manage_templates',
+        'permission' => ['discordpings.manage_templates', 'discordpings.manage_global_templates'],
     ],
     [
         'name'  => 'Settings',

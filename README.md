@@ -107,11 +107,11 @@ Two-tier model for scheduled-broadcast surfaces (Calendar, FC Opportunities, sch
 | `discordpings.send` | **FC** | Send manual broadcasts. Schedule + see + manage own scheduled pings. Use FC Opportunities planner. See own pings on the Calendar |
 | `discordpings.send_multiple` | extra | Send a single broadcast to multiple webhooks at once |
 | `discordpings.view_history` | baseline | See own broadcast history (Calendar + History page) |
-| `discordpings.view_all_history` | extra | See every user's broadcast history |
-| `discordpings.manage_webhooks` | admin | Manage Settings page (webhooks / roles / channels / staging / PAP types / ping request buttons / structure-timer + mining-alert toggles / routing map) |
+| `discordpings.view_all_history` | extra | See every user's broadcast history. Includes `view_history` |
+| `discordpings.manage_webhooks` | admin | "Manage Settings": the whole Settings page (webhooks / roles / channels / staging / PAP types / ping request buttons / structure-timer + mining-alert toggles / routing map) |
 | `discordpings.manage_scheduled` | **Fleet Coordinator** | Adds visibility + control over OTHER users' scheduled pings, plus the bulk-clear of inactive pings (stacks ON TOP of the FC tier) |
 | `discordpings.manage_templates` | baseline | Manage own broadcast templates |
-| `discordpings.manage_global_templates` | admin | Manage global broadcast templates visible to everyone |
+| `discordpings.manage_global_templates` | admin | Manage global broadcast templates visible to everyone. Includes `manage_templates` |
 | `discordpings.admin` | admin | Access the `/discord-pings/diagnostic` admin page, and see every ping request button and member request. Timers still follow the user's own corporations and roles |
 
 The Help & Documentation page inside the plugin has a **Permissions** section with six role recipes (Line Member / Solo FC / Regular FC / Fleet Coordinator / Auditor / Plugin Admin) showing the exact permission combinations to assign — start there.

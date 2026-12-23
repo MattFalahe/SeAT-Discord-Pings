@@ -1,4 +1,5 @@
 <?php
+use DiscordPings\Http\Middleware\CanAny;
 use Illuminate\Support\Facades\Route;
 
 Route::group([
@@ -62,31 +63,31 @@ Route::group([
     // Templates
     Route::get('/templates', 'TemplateController@index')
         ->name('discordpings.templates')
-        ->middleware('can:discordpings.manage_templates');
+        ->middleware(CanAny::class . ':discordpings.manage_templates,discordpings.manage_global_templates');
 
     Route::get('/templates/create', 'TemplateController@create')
         ->name('discordpings.templates.create')
-        ->middleware('can:discordpings.manage_templates');
+        ->middleware(CanAny::class . ':discordpings.manage_templates,discordpings.manage_global_templates');
 
     Route::post('/templates/quick-save', 'TemplateController@quickSave')
         ->name('discordpings.templates.quicksave')
-        ->middleware('can:discordpings.manage_templates');
+        ->middleware(CanAny::class . ':discordpings.manage_templates,discordpings.manage_global_templates');
 
     Route::post('/templates', 'TemplateController@store')
         ->name('discordpings.templates.store')
-        ->middleware('can:discordpings.manage_templates');
+        ->middleware(CanAny::class . ':discordpings.manage_templates,discordpings.manage_global_templates');
 
     Route::get('/templates/{id}/edit', 'TemplateController@edit')
         ->name('discordpings.templates.edit')
-        ->middleware('can:discordpings.manage_templates');
+        ->middleware(CanAny::class . ':discordpings.manage_templates,discordpings.manage_global_templates');
 
     Route::put('/templates/{id}', 'TemplateController@update')
         ->name('discordpings.templates.update')
-        ->middleware('can:discordpings.manage_templates');
+        ->middleware(CanAny::class . ':discordpings.manage_templates,discordpings.manage_global_templates');
 
     Route::delete('/templates/{id}', 'TemplateController@destroy')
         ->name('discordpings.templates.destroy')
-        ->middleware('can:discordpings.manage_templates');
+        ->middleware(CanAny::class . ':discordpings.manage_templates,discordpings.manage_global_templates');
 
     Route::post('/templates/{id}/toggle-global', 'TemplateController@toggleGlobal')
         ->name('discordpings.templates.toggle-global')
@@ -261,11 +262,11 @@ Route::group([
     // History
     Route::get('/history', 'HistoryController@index')
         ->name('discordpings.history')
-        ->middleware('can:discordpings.view_history');
+        ->middleware(CanAny::class . ':discordpings.view_history,discordpings.view_all_history');
     
     Route::get('/history/{id}', 'HistoryController@show')
         ->name('discordpings.history.show')
-        ->middleware('can:discordpings.view_history');
+        ->middleware(CanAny::class . ':discordpings.view_history,discordpings.view_all_history');
     
     Route::post('/history/{id}/resend', 'HistoryController@resend')
         ->name('discordpings.history.resend')

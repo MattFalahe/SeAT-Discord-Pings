@@ -16,6 +16,11 @@ Each version entry lists key changes for easier reference and upgrade planning.
 - **Saving brings you back to the section you were in**, and the address keeps the section, so you can bookmark one. If a webhook can't be saved, the pop-up opens again with what you typed and the reason.
 - A webhook's Corporation Scope lists the corporations with members on your SeAT, any with a timer on FC Opportunities, and any a webhook is already limited to, instead of every corporation SeAT has ever seen.
 
+### 🔐 Permissions
+
+- **Manage Webhooks is called Manage Settings now**, because it opens the whole Settings page. Only the name changed: `discordpings.manage_webhooks` is the same permission, and every role that has it keeps it.
+- **View All History and Manage Global Templates work on their own.** Each needed the smaller permission as well (View Ping History, Manage Templates) before its page would open. Anyone who has one of them without the other sees History or Templates in the menu after updating.
+
 ### 🐛 Bug Fixes
 
 - Fixed: saving a webhook cleared the SeAT roles stored for it, which no form shows.

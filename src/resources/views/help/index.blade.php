@@ -1114,7 +1114,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <h4><i class="fas fa-cog"></i> {{ trans('discordpings::help.page_config') }}</h4>
                 <p>{{ trans('discordpings::help.page_config_desc') }}</p>
                 <div class="info-box">
-                    <p><i class="fas fa-info-circle"></i> <strong>Requires:</strong> Manage Webhooks permission to access the Settings page.</p>
+                    <p><i class="fas fa-info-circle"></i> <strong>Requires:</strong> Manage Settings permission to access the Settings page.</p>
                 </div>
 
                 <h4><i class="fas fa-stethoscope"></i> {{ trans('discordpings::help.page_diagnostic') }}</h4>
@@ -1309,7 +1309,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <li><strong>Line Member</strong> (<code>discordpings.line_member</code>) — {{ trans('discordpings::help.perm_line_member') }}</li>
                     <li><strong>Send Discord Pings</strong> (<code>discordpings.send</code>) — {{ trans('discordpings::help.perm_send') }}</li>
                     <li><strong>Send to Multiple Webhooks</strong> (<code>discordpings.send_multiple</code>) — {{ trans('discordpings::help.perm_send_multiple') }}</li>
-                    <li><strong>Manage Webhooks</strong> (<code>discordpings.manage_webhooks</code>) — {{ trans('discordpings::help.perm_manage_webhooks') }}</li>
+                    <li><strong>Manage Settings</strong> (<code>discordpings.manage_webhooks</code>) — {{ trans('discordpings::help.perm_manage_webhooks') }}</li>
                     <li><strong>View Ping History</strong> (<code>discordpings.view_history</code>) — {{ trans('discordpings::help.perm_view_history') }}</li>
                     <li><strong>View All History</strong> (<code>discordpings.view_all_history</code>) — {{ trans('discordpings::help.perm_view_all_history') }}</li>
                     <li><strong>Manage All Scheduled Pings</strong> (<code>discordpings.manage_scheduled</code>) — {{ trans('discordpings::help.perm_manage_scheduled') }}</li>

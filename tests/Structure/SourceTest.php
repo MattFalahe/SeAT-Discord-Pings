@@ -450,6 +450,10 @@ class SourceTest extends TestCase
             }
         }
         $this->assertSame(3, $links, 'Settings, and the Quick Links and Diagnostics section in Help');
+
+        $menu = str_replace("\r\n", "\n", file_get_contents(self::SRC . 'Config/Menu/package.sidebar.php'));
+        $this->assertSame(1, substr_count($menu, "'discordpings.diagnostic'"));
+        $this->assertMatchesRegularExpression("/'route' => 'discordpings\.diagnostic',\s*'permission' => 'global\.superuser',\s*\],\s*\[\s*'name'\s*=> 'Settings',/", $menu);
     }
 
     /** A tab nobody can read the point of doesn't get used, and Help prints the same words. */

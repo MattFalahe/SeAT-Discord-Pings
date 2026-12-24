@@ -11,5 +11,6 @@ return [
     'templates' => 'Templates',
     'calendar' => 'Calendar',
     'opportunities' => 'FC Opportunities',
+    'diagnostics' => 'Diagnostics',
     'help' => 'Help & Documentation',
 ];

@@ -72,6 +72,14 @@ $entries = array_merge($entries, [
         'route' => 'discordpings.templates',
         'permission' => ['discordpings.manage_templates', 'discordpings.manage_global_templates'],
     ],
+    // SeAT's own permission, not one of this plugin's, so no role can be given it.
+    [
+        'name'  => 'Diagnostics',
+        'label' => 'discordpings::menu.diagnostics',
+        'icon'  => 'fas fa-stethoscope',
+        'route' => 'discordpings.diagnostic',
+        'permission' => 'global.superuser',
+    ],
     [
         'name'  => 'Settings',
         'label' => 'discordpings::menu.discord_config',

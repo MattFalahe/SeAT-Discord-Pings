@@ -352,7 +352,7 @@ return [
 
     // Diagnostics, for server admins
     'admin_diagnostics_intro' => 'A page for finding out why something didn\'t work. Nothing on it changes a setting or sends anything.',
-    'admin_diagnostics_where' => 'It is not in the menu. The <strong>Open Diagnostics</strong> button under the Settings menu and the one below lead to it, and the address is <code>/discord-pings/diagnostic</code>. Only server admins can open it, the ones with SeAT\'s <strong>Administrator</strong> tick. Plugin Admin is not enough.',
+    'admin_diagnostics_where' => 'It is in the SeAT menu, right above Settings. The <strong>Open Diagnostics</strong> button on Settings and the one below lead to it too, and the address is <code>/discord-pings/diagnostic</code>. Only server admins can open it, the ones with SeAT\'s <strong>Administrator</strong> tick. Plugin Admin is not enough.',
     'admin_diagnostics_tabs' => 'What each tab does',
 
     // FAQ

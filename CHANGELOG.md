@@ -19,7 +19,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 ### 🩺 Diagnostics
 
 - **Diagnostics is for server admins only**, the users with SeAT's Administrator tick, the same as on Manager Core and Ratting Manager. **Plugin Admin** no longer opens it. That permission keeps the rest: every ping request button and every member request.
-- Server admins get an **Open Diagnostics** button on Settings and a section in Help that says what each tab does. Nobody else sees either.
+- Server admins get **Diagnostics** in the menu, right above Settings, an **Open Diagnostics** button on Settings and a section in Help that says what each tab does. Nobody else sees any of them.
 - **Broadcast Trace follows ping requests too**: who pressed which button, the webhook and role behind it, what Discord said, which FC answered, and the other presses of that button that week.
 - Health Checks counts the ping requests of the last 24 hours: delivered, failed, stopped by a cooldown or over the rate limit.
 - Master Test groups its checks and says what to do about each warning. It also warns when structure timer reminders are on and no webhook takes them.

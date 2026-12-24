@@ -3,6 +3,8 @@
     $sendDefaultsOn = ($sendFormMode ?? 'empty') === 'defaults';
     $saved = $sendFormDefaults ?? [];
     $massOff = \DiscordPings\Services\MassMentions::off();
+    // A default switched off since it was picked stays listed, or saving the form would drop it.
+    $offered = fn ($list, $key, $by = 'id') => $list->filter(fn ($one) => $one->is_active || (string) $one->$by === (string) ($saved[$key] ?? ''));
     $allowEveryone = ! in_array(\DiscordPings\Services\MassMentions::EVERYONE, $massOff, true);
     $allowHere = ! in_array(\DiscordPings\Services\MassMentions::HERE, $massOff, true);
 @endphp
@@ -71,8 +73,8 @@
                 <label for="send_default_webhook_id">Webhook</label>
                 <select class="form-control" id="send_default_webhook_id" name="webhook_id">
                     <option value="">No default</option>
-                    @foreach ($webhooks->where('is_active', true) as $webhook)
-                        <option value="{{ $webhook->id }}" {{ (int) ($saved['webhook_id'] ?? 0) === (int) $webhook->id ? 'selected' : '' }}>{{ $webhook->name }}</option>
+                    @foreach ($offered($webhooks, 'webhook_id') as $webhook)
+                        <option value="{{ $webhook->id }}" {{ (int) ($saved['webhook_id'] ?? 0) === (int) $webhook->id ? 'selected' : '' }}>{{ $webhook->name }}{{ $webhook->is_active ? '' : ' (switched off)' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -101,8 +103,8 @@
                 <label for="send_default_role_mention">Role, for Discord Role</label>
                 <select class="form-control" id="send_default_role_mention" name="role_mention">
                     <option value="">No default</option>
-                    @foreach ($roles->where('is_active', true) as $role)
-                        <option value="{{ $role->id }}" {{ (int) ($saved['role_mention'] ?? 0) === (int) $role->id ? 'selected' : '' }}>{{ $role->name }}</option>
+                    @foreach ($offered($roles, 'role_mention') as $role)
+                        <option value="{{ $role->id }}" {{ (int) ($saved['role_mention'] ?? 0) === (int) $role->id ? 'selected' : '' }}>{{ $role->name }}{{ $role->is_active ? '' : ' (switched off)' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -119,8 +121,8 @@
                 <label for="send_default_channel_link">Discord channel</label>
                 <select class="form-control" id="send_default_channel_link" name="channel_link">
                     <option value="">No default</option>
-                    @foreach ($channels->where('is_active', true) as $channel)
-                        <option value="{{ $channel->id }}" {{ (int) ($saved['channel_link'] ?? 0) === (int) $channel->id ? 'selected' : '' }}>#{{ $channel->name }}</option>
+                    @foreach ($offered($channels, 'channel_link') as $channel)
+                        <option value="{{ $channel->id }}" {{ (int) ($saved['channel_link'] ?? 0) === (int) $channel->id ? 'selected' : '' }}>#{{ $channel->name }}{{ $channel->is_active ? '' : ' (switched off)' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -156,8 +158,8 @@
                 <label for="send_default_pap_type">PAP type</label>
                 <select class="form-control" id="send_default_pap_type" name="pap_type">
                     <option value="">No default</option>
-                    @foreach ($papTypes->where('is_active', true) as $pap)
-                        <option value="{{ $pap->name }}" {{ ($saved['pap_type'] ?? '') === $pap->name ? 'selected' : '' }}>{{ $pap->name }}</option>
+                    @foreach ($offered($papTypes, 'pap_type', 'name') as $pap)
+                        <option value="{{ $pap->name }}" {{ ($saved['pap_type'] ?? '') === $pap->name ? 'selected' : '' }}>{{ $pap->name }}{{ $pap->is_active ? '' : ' (switched off)' }}</option>
                     @endforeach
                 </select>
             </div>

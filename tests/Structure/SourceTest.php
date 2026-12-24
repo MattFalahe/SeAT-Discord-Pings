@@ -17,6 +17,9 @@ class SourceTest extends TestCase
     /** Everything before this has shipped and can't be renamed, so the naming rules start here. */
     private const FIRST_RULED_MIGRATION = 20;
 
+    /** From the first release, never used, and dropped again by migration 000013. */
+    private const GONE_TABLES = ['discord_pings_webhooks', 'discord_pings_histories', 'discord_pings_scheduled', 'discord_pings_webhook_roles'];
+
     /** @return string[] paths of the files under src/ with this ending */
     private static function files(string $ending, string $under = ''): array
     {
@@ -244,6 +247,13 @@ class SourceTest extends TestCase
         }
     }
 
+    /** The stylesheet opens an answer by a class on the item around it, so a click has to mark the item and not the answer. */
+    public function test_a_click_on_a_help_question_marks_what_the_stylesheet_opens(): void
+    {
+        $this->assertStringContainsString('.faq-item.open .faq-answer {', file_get_contents(self::SRC . 'resources/assets/css/discord-pings.css'));
+        $this->assertStringContainsString("$(this).closest('.faq-item').toggleClass('open')", file_get_contents(self::ROOT . self::HELP_VIEW));
+    }
+
     /** An address made by hand can send a list, and casting one to text is a 500. */
     public function test_no_query_value_is_cast_to_text_directly(): void
     {
@@ -304,6 +314,66 @@ class SourceTest extends TestCase
             $resend,
             'HistoryController::resend has to refuse a ping request before it queues anything'
         );
+    }
+
+    /** A browser sends nothing for an unticked box, so a switch read any other way can be switched on and never off. */
+    public function test_every_switch_on_the_webhook_form_can_be_switched_off(): void
+    {
+        preg_match_all('/type="checkbox"[^>]*?name="(\w+)"/s', file_get_contents(self::SRC . 'resources/views/webhooks/edit.blade.php'), $boxes);
+        $controller = file_get_contents(self::SRC . 'Http/Controllers/WebhookController.php');
+        $update = substr($controller, strpos($controller, 'function update'));
+
+        $this->assertContains('is_active', $boxes[1]);
+        foreach ($boxes[1] as $box) {
+            $this->assertStringContainsString("'$box' => \$request->boolean('$box')", $update, "Unticking $box does not switch it off");
+        }
+    }
+
+    /** A saved choice missing from its list is sent back empty, so saving anything else on the form would drop it. */
+    public function test_settings_lists_keep_a_saved_choice_that_was_switched_off(): void
+    {
+        foreach (['send-form', 'ping-requests'] as $section) {
+            $view = file_get_contents(self::SRC . "resources/views/config/sections/$section.blade.php");
+            preg_match_all('/<select[^>]*name="(?:answer_defaults\[)?(\w+)\]?".*?<\/select>/s', $view, $lists, PREG_SET_ORDER);
+            $checked = 0;
+            foreach ($lists as [$list, $field]) {
+                if (in_array($field, ['webhook_id', 'role_mention', 'channel_link', 'pap_type'], true)) {
+                    $this->assertStringNotContainsString("where('is_active'", $list, "$section: $field");
+                    $checked += substr_count($list, "\$offered(");
+                }
+            }
+            $this->assertSame(4, $checked, $section);
+        }
+    }
+
+    /** Without its own corporation on the list, a webhook's form shows "Any corporation" and saving takes the limit off. */
+    public function test_a_webhooks_form_always_lists_the_corporation_it_is_limited_to(): void
+    {
+        $controller = file_get_contents(self::SRC . 'Http/Controllers/WebhookController.php');
+        $edit = substr($controller, strpos($controller, 'function edit('), 600);
+
+        $this->assertStringContainsString('$this->loadCorporations($webhook->corporation_id)', $edit);
+        $this->assertMatchesRegularExpression("/contains\('corporation_id', \\\$alreadyLimitedTo\)\) \{\s*\\\$corporations->push\(/", $controller);
+    }
+
+    /** A table Diagnostics leaves out can be missing on an install and still pass its checks. */
+    public function test_diagnostics_checks_every_table_the_plugin_has(): void
+    {
+        $created = [];
+        foreach (self::files('.php', 'database/migrations') as $file) {
+            $up = explode('function down', file_get_contents($file))[0];
+            preg_match_all("/Schema::create\('(\w+)'/", $up, $tables);
+            $created = array_merge($created, $tables[1]);
+        }
+
+        $diagnostics = file_get_contents(self::SRC . 'Http/Controllers/DiagnosticController.php');
+        $integrity = substr($diagnostics, strpos($diagnostics, 'function buildDataIntegrity'));
+        $master = substr($diagnostics, strpos($diagnostics, '$requiredTables'), 900);
+
+        foreach (array_diff($created, self::GONE_TABLES) as $table) {
+            $this->assertStringContainsString("'$table'", $integrity, "Data Integrity leaves out $table");
+            $this->assertStringContainsString("'$table'", $master, "Master Test leaves out $table");
+        }
     }
 
     /** The Calendar and an FC's recent list are about broadcasts. A member shouting for help would only be noise there. */

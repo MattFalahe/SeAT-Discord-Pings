@@ -32,5 +32,5 @@ return [
     'manage_global_templates_description' => 'Create and manage global broadcast templates visible to all users',
 
     'admin_label' => 'Plugin Admin',
-    'admin_description' => 'Access the SeAT Broadcast diagnostic page (Settings > Help & Documentation does NOT list it; reach via /discord-pings/diagnostic). Admin-only operational surface for troubleshooting webhook delivery, event subscriptions, and integration health.',
+    'admin_description' => 'Access the SeAT Broadcast diagnostic page (Settings > Help & Documentation does NOT list it; reach via /discord-pings/diagnostic). Admin-only operational surface for troubleshooting webhook delivery, event subscriptions, and integration health. Also shows every ping request button and member request. FC Opportunities still shows only the timers for the user\'s own corporations and roles, apart from Structure Manager test structures.',
 ];

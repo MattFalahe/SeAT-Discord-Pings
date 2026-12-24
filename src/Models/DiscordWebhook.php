@@ -24,6 +24,18 @@ class DiscordWebhook extends Model
     ];
 
     /**
+     * The address with its token cut, for pages. The token is all anyone needs
+     * to post as this webhook, so an address that isn't in Discord's usual shape
+     * is left out altogether rather than half shown.
+     */
+    public function maskedUrl(): string
+    {
+        $shown = preg_match('~^(https?://[^/\s]+/api/webhooks/\d+/)[^/?\s]+(\?[^\s]*)?$~i', (string) $this->webhook_url, $parts);
+
+        return $shown ? $parts[1] . '...' . ($parts[2] ?? '') : '[saved address hidden]';
+    }
+
+    /**
      * Get histories for this webhook
      */
     public function histories()

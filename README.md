@@ -112,7 +112,7 @@ Two-tier model for scheduled-broadcast surfaces (Calendar, FC Opportunities, sch
 | `discordpings.manage_scheduled` | **Fleet Coordinator** | Adds visibility + control over OTHER users' scheduled pings, plus the bulk-clear of inactive pings (stacks ON TOP of the FC tier) |
 | `discordpings.manage_templates` | baseline | Manage own broadcast templates |
 | `discordpings.manage_global_templates` | admin | Manage global broadcast templates visible to everyone |
-| `discordpings.admin` | admin | Access the `/discord-pings/diagnostic` admin page |
+| `discordpings.admin` | admin | Access the `/discord-pings/diagnostic` admin page, and see every ping request button and member request. Timers still follow the user's own corporations and roles |
 
 The Help & Documentation page inside the plugin has a **Permissions** section with six role recipes (Line Member / Solo FC / Regular FC / Fleet Coordinator / Auditor / Plugin Admin) showing the exact permission combinations to assign — start there.
 
@@ -190,6 +190,7 @@ Discord enforces ~30 requests/minute per webhook. The plugin enforces its own co
 - **Issues**: [GitHub Issues](https://github.com/MattFalahe/seat-discord-pings/issues)
 - **SeAT Discord**: [SeAT community Discord](https://discord.gg/azquy29nqs)
 - **SeAT Docs**: [docs.eveseat.net](https://docs.eveseat.net/)
+- **Support my work**: I'm an EVE Online Partner. If you buy something in the [EVE Online store](https://store.eveonline.com/), enter my creator code `MATTFALAHE` at checkout. It costs you nothing extra and supports my plugins.
 
 ## Contributing
 

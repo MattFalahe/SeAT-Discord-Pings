@@ -90,6 +90,29 @@
     .whats-new-box {
         background: linear-gradient(135deg, #2c4848 0%, #2c4650 100%);
     }
+    .whats-new-box h3 {
+        color: #51cf66 !important;
+        margin: 0 0 10px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+    .whats-new-box h3 .whats-new-tag {
+        font-size: 0.55em;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: #b2f2bb !important;
+        background: rgba(81, 207, 102, 0.15);
+        border: 1px solid rgba(81, 207, 102, 0.4);
+        border-radius: 20px;
+        padding: 3px 12px;
+    }
+    .whats-new-box h4 {
+        margin-top: 16px;
+    }
     .recent-changes-box {
         background: linear-gradient(135deg, #36425f 0%, #343951 100%);
         border-left: 4px solid #667eea;
@@ -127,6 +150,7 @@
         margin-bottom: 0;
         padding-left: 20px;
     }
+    .recent-changes-earlier summary { cursor: pointer; font-weight: 600; margin: 0.75rem 0 0.5rem; }
     .recent-changes-box strong {
         color: #e2e8f0 !important;
     }
@@ -197,8 +221,15 @@
         font-weight: 600;
         margin-top: 10px;
     }
-    .eco-tag {
+    /* Bootstrap keeps a badge on one line, and a feature that needs two plugins
+       names both, which ran out of a narrow box and was cut off. */
+    .feature-item .eco-tag {
+        display: inline-block;
+        max-width: 100%;
         margin-top: 10px;
+        white-space: normal;
+        text-align: left;
+        line-height: 1.4;
     }
     .eco-group {
         margin-top: 10px;
@@ -289,9 +320,6 @@
                 <nav class="help-nav">
                     <a href="#" class="nav-link active" data-section="overview">
                         <i class="fas fa-home"></i> {{ trans('discordpings::help.overview') }}
-                    </a>
-                    <a href="#" class="nav-link" data-section="whats-new">
-                        <i class="fas fa-star"></i> {{ trans('discordpings::help.whats_new') }}
                     </a>
                     <a href="#" class="nav-link" data-section="getting-started">
                         <i class="fas fa-rocket"></i> {{ trans('discordpings::help.getting_started') }}
@@ -404,6 +432,8 @@
                 </div>
             </div>
 
+            @include('discordpings::help.partials.partner-card')
+
             {{-- Version Status — installed vs latest on Packagist --}}
             @php
                 $vs = $versionStatus ?? ['current' => '?', 'current_source' => 'config', 'is_dev_branch' => false, 'latest' => null, 'status' => 'unknown', 'message' => '', 'release_url' => null];
@@ -478,15 +508,22 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 <p>{{ trans('discordpings::help.welcome_desc') }}</p>
             </div>
 
-            {{-- v2.0.0 upgrade highlights --}}
+            {{-- What's New in v2 is the picture of the whole major version, so it never names a
+                 point release. A later update goes in the Recent changes box underneath. --}}
             <div class="whats-new-box">
-                <h4><i class="fas fa-rocket"></i> {{ trans('discordpings::help.whats_new_v2_title') }}</h4>
-                <p>{!! trans('discordpings::help.whats_new_v2_intro') !!}</p>
-                {!! trans('discordpings::help.whats_new_v2_list') !!}
-                <p style="margin-top: 12px; margin-bottom: 0; font-size: 0.88rem; color: #8b95a5;">
-                    <i class="fas fa-info-circle"></i>
-                    {!! trans('discordpings::help.whats_new_v2_upgrade_note') !!}
-                </p>
+                <h3>
+                    <span><i class="fas fa-broadcast-tower"></i> {{ trans('discordpings::help.whats_new_v2_title') }}</span>
+                    <span class="whats-new-tag">{{ trans('discordpings::help.whats_new_v2_name') }}</span>
+                </h3>
+                <p>{{ trans('discordpings::help.whats_new_v2_intro') }}</p>
+                @foreach (trans('discordpings::help.whats_new_v2_sections') as $part)
+                    <h4><i class="fas fa-{{ $part['icon'] }}"></i> {{ $part['title'] }}</h4>
+                    <ul>
+                        @foreach ($part['items'] as $item)
+                            <li>{!! $item !!}</li>
+                        @endforeach
+                    </ul>
+                @endforeach
             </div>
 
             {{-- The latest update of v2 only: what you would notice without reading the changelog. --}}
@@ -497,16 +534,24 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                 </h4>
                 <p>{!! trans('discordpings::help.recent_changes_intro') !!}</p>
                 <ul>
-                    <li>{!! trans('discordpings::help.recent_changes_ping_requests') !!}</li>
-                    <li>{!! trans('discordpings::help.recent_changes_emergency_details') !!}</li>
-                    <li>{!! trans('discordpings::help.recent_changes_answers') !!}</li>
-                    <li>{!! trans('discordpings::help.recent_changes_broadcast_form') !!}</li>
-                    <li>{!! trans('discordpings::help.recent_changes_member_mentions') !!}</li>
-                    <li>{!! trans('discordpings::help.recent_changes_mass_mentions') !!}</li>
-                    <li>{!! trans('discordpings::help.recent_changes_fc_opportunities') !!}</li>
-                    <li>{!! trans('discordpings::help.recent_changes_plugin_health') !!}</li>
-                    <li>{!! trans('discordpings::help.recent_changes_sm_permissions') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_webhook_saves') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_kept_defaults') !!}</li>
+                    <li>{!! trans('discordpings::help.recent_changes_admin_timers') !!}</li>
                 </ul>
+                <details class="recent-changes-earlier">
+                    <summary>{{ trans('discordpings::help.recent_changes_earlier') }}</summary>
+                    <ul>
+                        <li>{!! trans('discordpings::help.recent_changes_ping_requests') !!}</li>
+                        <li>{!! trans('discordpings::help.recent_changes_emergency_details') !!}</li>
+                        <li>{!! trans('discordpings::help.recent_changes_answers') !!}</li>
+                        <li>{!! trans('discordpings::help.recent_changes_broadcast_form') !!}</li>
+                        <li>{!! trans('discordpings::help.recent_changes_member_mentions') !!}</li>
+                        <li>{!! trans('discordpings::help.recent_changes_mass_mentions') !!}</li>
+                        <li>{!! trans('discordpings::help.recent_changes_fc_opportunities') !!}</li>
+                        <li>{!! trans('discordpings::help.recent_changes_plugin_health') !!}</li>
+                        <li>{!! trans('discordpings::help.recent_changes_sm_permissions') !!}</li>
+                    </ul>
+                </details>
             </div>
 
             <div class="help-card">
@@ -609,53 +654,6 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     </div>
                 </div>
             @endcanany
-        </div>
-
-        {{-- What's New --}}
-        <div class="help-section" id="whats-new">
-            <div class="help-card">
-                <h3><i class="fas fa-star"></i> {{ trans('discordpings::help.whats_new') }}</h3>
-                <p>{{ trans('discordpings::help.whats_new_intro') }}</p>
-
-                <h4>{{ trans('discordpings::help.whats_new_fc_opportunities_title') }}</h4>
-                <p>{{ trans('discordpings::help.whats_new_fc_opportunities_desc') }}</p>
-                <div class="info-box">
-                    <p><i class="fas fa-info-circle"></i> Open it from the sidebar: <strong>SeAT Broadcast &gt; FC Opportunities</strong>.</p>
-                </div>
-
-                <h4>{{ trans('discordpings::help.whats_new_structure_timers_title') }}</h4>
-                <p>{{ trans('discordpings::help.whats_new_structure_timers_desc') }}</p>
-                <div class="info-box">
-                    <p><i class="fas fa-info-circle"></i> The structure timer integration is optional. It activates only when <strong>Manager Core</strong> and <strong>Structure Manager</strong> are installed.</p>
-                </div>
-
-                <h4>{{ trans('discordpings::help.whats_new_prepping_title') }}</h4>
-                <p>{{ trans('discordpings::help.whats_new_prepping_desc') }}</p>
-                <div class="info-box">
-                    <p><i class="fas fa-info-circle"></i> The four broadcast types are now: <strong>📢 Fleet Broadcast</strong>, <strong>📣 Announcement</strong>, <strong>💬 Message</strong>, and <strong>‼️ PREPING ‼️</strong>.</p>
-                </div>
-
-                <h4>{{ trans('discordpings::help.whats_new_colorpicker_title') }}</h4>
-                <p>{{ trans('discordpings::help.whats_new_colorpicker_desc') }}</p>
-
-                <h4>{{ trans('discordpings::help.whats_new_pap_config_title') }}</h4>
-                <p>{{ trans('discordpings::help.whats_new_pap_config_desc') }}</p>
-
-                <h4>{{ trans('discordpings::help.whats_new_scheduled_visibility_title') }}</h4>
-                <p>{{ trans('discordpings::help.whats_new_scheduled_visibility_desc') }}</p>
-                <div class="warning-box">
-                    <p><i class="fas fa-shield-alt"></i> <strong>Permission required:</strong> Regular FCs (with just <strong>Send Discord Pings</strong>) manage their OWN scheduled broadcasts. To also see and manage OTHER users' broadcasts you need the <strong>Manage All Scheduled Pings</strong> permission (the "Fleet Coordinator" tier).</p>
-                </div>
-
-                <h4>{{ trans('discordpings::help.whats_new_calendar_history_title') }}</h4>
-                <p>{{ trans('discordpings::help.whats_new_calendar_history_desc') }}</p>
-
-                <h4>{{ trans('discordpings::help.whats_new_bulk_clear_title') }}</h4>
-                <p>{{ trans('discordpings::help.whats_new_bulk_clear_desc') }}</p>
-
-                <h4>{{ trans('discordpings::help.whats_new_edit_scheduled_title') }}</h4>
-                <p>{{ trans('discordpings::help.whats_new_edit_scheduled_desc') }}</p>
-            </div>
         </div>
 
         {{-- Getting Started --}}
@@ -1431,8 +1429,7 @@ $(document).ready(function() {
 
     // FAQ toggle
     $('.faq-question').click(function() {
-        $(this).toggleClass('open');
-        $(this).next('.faq-answer').toggleClass('open');
+        $(this).closest('.faq-item').toggleClass('open');
     });
 
     // A link inside a section that opens another one.

@@ -401,6 +401,16 @@ namespace Illuminate\Support {
             return new self($mapped);
         }
 
+        public function unique(): self
+        {
+            return new self(array_unique($this->items));
+        }
+
+        public function values(): self
+        {
+            return new self(array_values($this->items));
+        }
+
         public function all(): array
         {
             return $this->items;

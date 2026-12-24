@@ -17,7 +17,7 @@
         </div>
         <div class="card-body">
             <p>Update the webhook settings as needed.</p>
-            <p>The webhook URL can be changed if the Discord webhook was recreated.</p>
+            <p>Paste a new webhook URL only if the Discord webhook was recreated. Left empty, the saved one stays.</p>
         </div>
     </div>
 </div>
@@ -42,9 +42,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Webhook URL <span class="text-danger">*</span></label>
-                    <input type="url" name="webhook_url" class="form-control" required
-                           value="{{ old('webhook_url', $webhook->webhook_url) }}">
+                    <label>Webhook URL</label>
+                    <input type="url" name="webhook_url" class="form-control" autocomplete="off"
+                           placeholder="{{ $webhook->maskedUrl() }}" value="{{ old('webhook_url') }}">
+                    <small class="text-muted">
+                        Leave this empty to keep the saved address, or paste a new one to replace it.
+                        The saved one is not shown in full, because anyone who has it can post to the channel.
+                    </small>
                 </div>
 
                 <div class="form-group">

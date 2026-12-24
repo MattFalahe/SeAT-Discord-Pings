@@ -18,15 +18,8 @@ trait VisibleToViewer
 {
     public function scopeVisibleTo($query, $user)
     {
-        // Admin bypass — superusers and Broadcast admins see every row
-        // regardless of corp/role scope. Mirrors SM's StructureBoard pattern
-        // (StructureBoardController::index sets $isBoardAdmin from isAdmin()
-        // and lets that bypass Timer::visibleTo()). Without this, operators
-        // testing via the Notification Lab couldn't see their test events
-        // in FC Opportunities: test structures are owned by the 2.1B test
-        // corp range that no real user is a member of, so the per-corp
-        // filter below silently hides them.
-        if ($user && ($user->isAdmin() || $user->can('discordpings.admin'))) {
+        // A SeAT superuser sees every row, as on Structure Manager's own board.
+        if ($user && $user->isAdmin()) {
             return $query;
         }
 
@@ -55,18 +48,34 @@ trait VisibleToViewer
             }
         }
 
-        return $query
-            ->where(function ($q) use ($corpIds) {
-                $q->whereNull('corporation_id');
-                if (! empty($corpIds)) {
-                    $q->orWhereIn('corporation_id', $corpIds);
-                }
-            })
-            ->where(function ($q) use ($roleIds) {
-                $q->whereNull('role_id');
-                if (! empty($roleIds)) {
-                    $q->orWhereIn('role_id', $roleIds);
-                }
+        // Being an admin of this plugin says nothing about whether another
+        // corporation wanted you reading its timers, so it opens no real rows.
+        // Test structures are the exception: they belong to corporations
+        // nobody is a member of, so without this only a superuser could see
+        // whether a test alert had arrived.
+        $seesTestRows = $user && $user->can('discordpings.admin');
+
+        return $query->where(function ($visible) use ($corpIds, $roleIds, $seesTestRows) {
+            $visible->where(function ($gated) use ($corpIds, $roleIds) {
+                $gated
+                    ->where(function ($q) use ($corpIds) {
+                        $q->whereNull('corporation_id');
+                        if (! empty($corpIds)) {
+                            $q->orWhereIn('corporation_id', $corpIds);
+                        }
+                    })
+                    ->where(function ($q) use ($roleIds) {
+                        $q->whereNull('role_id');
+                        if (! empty($roleIds)) {
+                            $q->orWhereIn('role_id', $roleIds);
+                        }
+                    });
             });
+
+            if ($seesTestRows) {
+                // The range Structure Manager keeps for its test corporations.
+                $visible->orWhereBetween('corporation_id', [2100000000, 2100000099]);
+            }
+        });
     }
 }

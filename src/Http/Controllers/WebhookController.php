@@ -49,21 +49,35 @@ class WebhookController extends Controller
      * install can scope a webhook to a specific corp (NULL = any corp).
      * Defensive: returns an empty collection if corporation_infos is missing
      * (fresh install / non-standard schema).
+     *
+     * The corporation a webhook is already limited to is always on the list,
+     * whether SeAT has a name for it or not. Missing from it, the form would
+     * show "Any corporation" and saving would take the limit off.
      */
-    private function loadCorporations()
+    private function loadCorporations($alreadyLimitedTo = null)
     {
-        try {
-            if (! Schema::hasTable('corporation_infos')) {
-                return collect();
-            }
+        $corporations = collect();
 
-            return DB::table('corporation_infos')
-                ->select('corporation_id', 'name', 'ticker')
-                ->orderBy('name')
-                ->get();
+        try {
+            if (Schema::hasTable('corporation_infos')) {
+                $corporations = DB::table('corporation_infos')
+                    ->select('corporation_id', 'name', 'ticker')
+                    ->orderBy('name')
+                    ->get();
+            }
         } catch (\Throwable $e) {
-            return collect();
+            Log::warning('[DiscordPings] Could not list corporations for a webhook: ' . $e->getMessage());
         }
+
+        if ($alreadyLimitedTo && ! $corporations->contains('corporation_id', $alreadyLimitedTo)) {
+            $corporations->push((object) [
+                'corporation_id' => $alreadyLimitedTo,
+                'name' => 'Corporation ' . $alreadyLimitedTo,
+                'ticker' => null,
+            ]);
+        }
+
+        return $corporations;
     }
 
     /**
@@ -121,7 +135,7 @@ class WebhookController extends Controller
         try {
             $webhook = DiscordWebhook::with('roles')->findOrFail($id);
             $roles = Role::all();
-            $corporations = $this->loadCorporations();
+            $corporations = $this->loadCorporations($webhook->corporation_id);
             return view('discordpings::webhooks.edit', compact('webhook', 'roles', 'corporations'));
         } catch (\Exception $e) {
             Log::error('Discord Pings webhook edit error: ' . $e->getMessage());
@@ -139,7 +153,8 @@ class WebhookController extends Controller
 
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
-                'webhook_url' => 'required|url|starts_with:https://discord.com/api/webhooks/',
+                // The form never carries the saved address, so empty means keep it.
+                'webhook_url' => 'nullable|url|starts_with:https://discord.com/api/webhooks/',
                 'channel_type' => 'nullable|string|max:50',
                 'embed_color' => 'required|string|regex:/^#[0-9A-Fa-f]{6}$/',
                 'is_active' => 'boolean',
@@ -151,12 +166,16 @@ class WebhookController extends Controller
                 'role_ids.*' => 'exists:roles,id',
             ]);
 
+            if (! empty($validated['webhook_url'])) {
+                $webhook->webhook_url = $validated['webhook_url'];
+            }
+
             $webhook->update([
                 'name' => $validated['name'],
-                'webhook_url' => $validated['webhook_url'],
                 'channel_type' => $validated['channel_type'] ?? null,
                 'embed_color' => $validated['embed_color'],
-                'is_active' => $validated['is_active'] ?? true,
+                // An unticked box sends nothing, so nothing has to mean off.
+                'is_active' => $request->boolean('is_active'),
                 'receives_structure_alerts' => $request->boolean('receives_structure_alerts'),
                 'receives_mining_alerts' => $request->boolean('receives_mining_alerts'),
                 'receives_plugin_health' => $request->boolean('receives_plugin_health'),

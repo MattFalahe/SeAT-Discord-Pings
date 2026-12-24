@@ -93,7 +93,7 @@ return [
         'name'          => 'Discord Pings',
         'label'         => 'discordpings::menu.main_level',
         'plural'        => true,
-        'icon'          => 'fas fa-bullhorn',
+        'icon'          => 'fab fa-discord',
         'route_segment' => 'discord-pings',
         'permission'    => 'discordpings.view',
         'entries'       => $entries,

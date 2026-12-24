@@ -6,6 +6,10 @@
     $sectionBoxes = \DiscordPings\Services\PingRequests\Sections::BOXES;
     $sectionStartingPoints = \DiscordPings\Services\PingRequests\Sections::STARTING_POINTS;
     $massOff = \DiscordPings\Services\MassMentions::off();
+    // One form edits every button, so whatever any of them starts from stays listed after it's switched off. Saving would drop it otherwise.
+    $offered = fn ($list, $key, $by = 'id') => $list->filter(fn ($one) => $one->is_active || $requestButtons->contains(
+        fn ($button) => (string) $one->$by === (string) (($button->answer_defaults ?: [])[$key] ?? '')
+    ));
 @endphp
 
 @push('head')
@@ -361,8 +365,8 @@
                                 <label for="prb_answer_webhook_id">Webhook</label>
                                 <select class="form-control js-prb-answer" id="prb_answer_webhook_id" name="answer_defaults[webhook_id]" data-key="webhook_id">
                                     <option value="">No default</option>
-                                    @foreach ($webhooks->where('is_active', true) as $webhook)
-                                        <option value="{{ $webhook->id }}">{{ $webhook->name }}</option>
+                                    @foreach ($offered($webhooks, 'webhook_id') as $webhook)
+                                        <option value="{{ $webhook->id }}">{{ $webhook->name }}{{ $webhook->is_active ? '' : ' (switched off)' }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -393,8 +397,8 @@
                                 <label for="prb_answer_role_mention">Role, for Discord Role</label>
                                 <select class="form-control js-prb-answer" id="prb_answer_role_mention" name="answer_defaults[role_mention]" data-key="role_mention">
                                     <option value="">No default</option>
-                                    @foreach ($roles->where('is_active', true) as $role)
-                                        <option value="{{ $role->id }}">{{ $role->name }}</option>
+                                    @foreach ($offered($roles, 'role_mention') as $role)
+                                        <option value="{{ $role->id }}">{{ $role->name }}{{ $role->is_active ? '' : ' (switched off)' }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -408,8 +412,8 @@
                                 <label for="prb_answer_channel_link">Discord channel</label>
                                 <select class="form-control js-prb-answer" id="prb_answer_channel_link" name="answer_defaults[channel_link]" data-key="channel_link">
                                     <option value="">No default</option>
-                                    @foreach ($channels->where('is_active', true) as $channel)
-                                        <option value="{{ $channel->id }}">#{{ $channel->name }}</option>
+                                    @foreach ($offered($channels, 'channel_link') as $channel)
+                                        <option value="{{ $channel->id }}">#{{ $channel->name }}{{ $channel->is_active ? '' : ' (switched off)' }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -417,8 +421,8 @@
                                 <label for="prb_answer_pap_type">PAP type</label>
                                 <select class="form-control js-prb-answer" id="prb_answer_pap_type" name="answer_defaults[pap_type]" data-key="pap_type">
                                     <option value="">No default</option>
-                                    @foreach ($papTypes->where('is_active', true) as $pap)
-                                        <option value="{{ $pap->name }}">{{ $pap->name }}</option>
+                                    @foreach ($offered($papTypes, 'pap_type', 'name') as $pap)
+                                        <option value="{{ $pap->name }}">{{ $pap->name }}{{ $pap->is_active ? '' : ' (switched off)' }}</option>
                                     @endforeach
                                 </select>
                             </div>

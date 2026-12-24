@@ -117,7 +117,9 @@ class DiagnosticController extends Controller
             'discord_webhooks', 'discord_ping_histories', 'discord_scheduled_pings',
             'discord_tactical_events', 'discord_settings', 'discord_roles',
             'discord_channels', 'discord_staging_locations', 'discord_pap_types',
+            'discord_pings_templates', 'discord_webhook_roles',
             'discord_ping_request_buttons', 'discord_ping_request_presets',
+            'discord_ping_request_answers',
         ];
         foreach ($requiredTables as $t) {
             $exists = Schema::hasTable($t);
@@ -468,6 +470,7 @@ class DiagnosticController extends Controller
             'discord_pings_templates'    => 'Ping templates',
             'discord_ping_request_buttons' => 'Ping request buttons',
             'discord_ping_request_presets' => 'Saved request forms',
+            'discord_ping_request_answers' => 'Answers to requests',
         ] as $table => $label) {
             $exists = Schema::hasTable($table);
             $rows   = null;
@@ -668,8 +671,12 @@ class DiagnosticController extends Controller
             return ['kind' => 'tactical', 'id' => $id, 'found' => false];
         }
 
-        $event = TacticalEvent::with('scheduledPings')->find($id);
-        if (! $event) {
+        // The same two gates as the board, so an id typed in here opens nothing
+        // it would hide. Admins of this plugin are not trusted with every
+        // corporation's timers.
+        $viewer = auth()->user();
+        $event = TacticalEvent::visibleTo($viewer)->with('scheduledPings')->find($id);
+        if (! $event || ! $event->passesPublisherGate($viewer)) {
             return ['kind' => 'tactical', 'id' => $id, 'found' => false];
         }
 

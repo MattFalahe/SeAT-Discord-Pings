@@ -17,6 +17,11 @@ return [
     'changelog' => 'Full Changelog',
     'report_issues' => 'Report Issues',
     'readme' => 'README',
+    'partner_title' => 'Support my work',
+    'partner_desc' => 'I\'m an EVE Online Partner. SeAT Broadcast is free and stays free, but if you want to support my work on it and the other plugins, enter my creator code at checkout when you buy something in the <a href="https://store.eveonline.com/" target="_blank" rel="noopener">EVE Online store</a>. It costs you nothing extra.',
+    'partner_copy' => 'Copy',
+    'partner_copied' => 'Copied',
+    'partner_case' => 'Capitals or not, either works.',
     'support_project' => 'Support the Project',
     'welcome_title' => 'Welcome to SeAT Broadcast',
     'welcome_desc' => 'Your comprehensive Discord broadcast management system for EVE Online corporations and alliances.',
@@ -55,9 +60,13 @@ return [
     'feature_message_tools_desc' => 'A formatting bar on every message box, with a Discord time picker that turns an EVE or local time into a timestamp everyone reads in their own time zone. FC name, formup location, comms and doctrine suggest as you type.',
 
     // Recent changes (the latest update of this major version only)
-    'recent_changes_title' => 'In this update (2.0.2)',
-    'recent_changes_name' => 'Call for Help',
+    'recent_changes_title' => 'In this update (2.0.3)',
+    'recent_changes_name' => 'Loose Ends',
     'recent_changes_intro' => 'The changes in this release you will notice without going looking. <a href="https://github.com/MattFalahe/SeAT-Discord-Pings/blob/main/CHANGELOG.md" target="_blank" rel="noopener">The changelog</a> has the complete record.',
+    'recent_changes_webhook_saves' => '<strong>A webhook saves what you set.</strong> Unticking <strong>Active</strong> switches it off now. Before, it stayed on, so if you switched one off that way, do it once more. Its Corporation Scope stays too, even when SeAT has no name for that corporation. The form shows the address with its secret part cut: leave the box empty to keep it, or paste a new one.',
+    'recent_changes_kept_defaults' => '<strong>Defaults stay picked when you switch them off.</strong> A deactivated webhook, role, channel or PAP type used to drop out of Send Form and the ping request buttons the next time you saved them. It stays now, marked as switched off.',
+    'recent_changes_admin_timers' => '<strong>Plugin Admin follows your own corporations.</strong> On FC Opportunities a Plugin Admin sees the timers their corporations and roles allow, like everybody else. A SeAT superuser still sees them all.',
+    'recent_changes_earlier' => 'Earlier in v2.0: 2.0.2 Call for Help',
     'recent_changes_ping_requests' => '<strong>Ping Requests for line members.</strong> A new <strong>Line Member</strong> permission and a <strong>Ping Requests</strong> page where members press a button to call for help or ask for a fleet. Nothing changes for anyone until you add buttons in Settings &gt; Ping Requests and hand out the permission. Requests also show in History, marked Request or Emergency and with a filter of their own, and for 24 hours on FC Opportunities, where an FC can form up from one.',
     'recent_changes_emergency_details' => '<strong>Adding to an emergency after it has gone out.</strong> Once an emergency is out it shows under <strong>Active requests</strong> at the top of the Ping Requests page for 10 minutes, even after a reload. Each answer there updates the message already on Discord without a second ping, and the message says it is live and counts down to when it closes. <strong>Send now, fill in after</strong> posts at once and leaves every section to fill in there.',
     'recent_changes_answers' => '<strong>Answering a request.</strong> Each request\'s Discord message has a <strong>Form up in SeAT</strong> link that opens the Send form filled in from it, the same as Form-up on FC Opportunities. Once an FC\'s broadcast goes out, the request\'s message names them under <strong>Answered by</strong> and the member who asked sees a <strong>Handled by</strong> badge. Each button can set what its answers start from, so the FC only picks where to form up and what to fly.',
@@ -117,7 +126,7 @@ return [
     'sending_mentions' => 'Mentions',
     'sending_mentions_desc' => 'Choose a mention type to ping users in Discord: @everyone pings all server members, @here pings online members, or select a specific Discord role. Custom pings members: type @ and their SeAT main, server nickname or Discord name, pick them with Pick from Discord, or paste their Discord user ID. A name needs SeAT Connector to have linked their Discord account, and the line under the box says who it will ping. Anything it can\'t find goes out as plain text. An admin can switch @everyone or @here off on Settings > Send Form, and then the form doesn\'t offer it.',
     'sending_embed_types' => 'Broadcast Types',
-    'sending_embed_types_desc' => 'Choose between Fleet Broadcast, Announcement, Message, or ‼️ PREPING ‼️. Each type changes the embed title displayed in Discord. Use "‼️ PREPING ‼️" when staging a fleet before ops begin.',
+    'sending_embed_types_desc' => 'Choose between Fleet Broadcast, Announcement, Message, or ‼️ PREPING ‼️. Each type changes the embed title displayed in Discord. Use "‼️ PREPING ‼️" when staging a fleet before ops begin. The embed colour can be typed as a hex code or picked from the swatch beside it.',
     'sending_preview' => 'Preview',
     'sending_preview_desc' => 'Click the Preview button to see how your broadcast will appear in Discord before sending. The preview shows the embed with all fields, colors, and formatting.',
     'sending_schedule_redirect' => 'Schedule for Later',
@@ -146,7 +155,7 @@ return [
     'webhooks_testing' => 'Testing a Webhook',
     'webhooks_testing_desc' => 'Click the test button (flask icon) on any webhook to send a test message. This verifies the webhook URL is valid and the bot can post to the channel.',
     'webhooks_managing' => 'Managing Webhooks',
-    'webhooks_managing_desc' => 'Webhooks can be edited, deactivated, or deleted. Deactivating a webhook prevents it from being used without removing its configuration. Existing history is preserved when a webhook is deleted.',
+    'webhooks_managing_desc' => 'Webhooks can be edited, deactivated, or deleted. The edit form shows the saved webhook URL with its secret part cut, because anyone who has it can post to the channel. Leave that box empty to keep it, or paste a new URL to replace it. Deactivating a webhook prevents it from being used without removing its configuration. Existing history is preserved when a webhook is deleted.',
 
     // Templates
     'templates' => 'Templates',
@@ -168,7 +177,7 @@ return [
     'scheduled_repeat' => 'Repeat Intervals',
     'scheduled_repeat_desc' => 'Choose from Hourly, Daily, Weekly, or Monthly repeats. Set a "Repeat Until" date to automatically stop the recurring broadcast. Leave it empty for indefinite repeating.',
     'scheduled_managing' => 'Managing Scheduled Broadcasts',
-    'scheduled_managing_desc' => 'View scheduled broadcasts in the list or calendar view. Two tiers: users with just the Send Discord Pings permission see and manage only their OWN scheduled broadcasts. Users with the higher Manage All Scheduled Pings permission see broadcasts from every user (a "Created By" column identifies each ping\'s author) and can edit or delete any of them to resolve conflicts. Both tiers see the global "📡 N scheduled" badge on FC Opportunities so coordination works without needing to expose ping content.',
+    'scheduled_managing_desc' => 'View scheduled broadcasts in the list or calendar view. Two tiers: users with just the Send Discord Pings permission see and manage only their OWN scheduled broadcasts. Users with the higher Manage All Scheduled Pings permission see broadcasts from every user (a "Created By" column identifies each ping\'s author) and can edit or delete any of them to resolve conflicts. Both tiers see the global "📡 N scheduled" badge on FC Opportunities so coordination works without needing to expose ping content. That permission also gives the Clear Inactive buttons, for sent broadcasts older than 7 or 30 days. Upcoming ones are never touched.',
     'scheduled_editing' => 'Editing a Scheduled Broadcast',
     'scheduled_editing_desc' => 'Click the edit (pencil) button on any active ping in the list, or click "Edit" in the calendar event modal. All fields can be changed including time, webhook, message, and repeat settings. For recurring pings that have already sent, a notice explains that changes apply to all future occurrences from the new scheduled time — past occurrences in history are never affected.',
     'scheduled_bulk_clear' => 'Bulk Clear Inactive Pings',
@@ -274,7 +283,7 @@ return [
     'configuration_mass_mentions' => '@everyone and @here',
     'configuration_mass_mentions_desc' => 'At the top of the Send Form tab, a switch for each. Both are on until you change them. Switched off, the Send, Schedule and Templates forms stop offering it and refuse it typed into Custom Mention, and a template that used it opens with No Mention. A broadcast scheduled before you switched it off still goes out on time, without that ping. Ping request buttons were never able to ping either one.',
     'configuration_send_form' => 'Send Form',
-    'configuration_send_form_desc' => 'Whether the Send and Schedule forms start empty or filled in with defaults. The defaults cover every box but the message: webhook, broadcast type, mention, Discord channel, colour, formup location, PAP type, comms and doctrine, and you can have the FC name start as the sender\'s SeAT main. While the form starts empty the defaults are kept but not used. Answering a request starts from what its button sets, on top of these.',
+    'configuration_send_form_desc' => 'Whether the Send and Schedule forms start empty or filled in with defaults. The defaults cover every box but the message: webhook, broadcast type, mention, Discord channel, colour, formup location, PAP type, comms and doctrine, and you can have the FC name start as the sender\'s SeAT main. While the form starts empty the defaults are kept but not used. Answering a request starts from what its button sets, on top of these. A default you switch off elsewhere, such as a deactivated webhook, stays picked and is marked as switched off until you change it.',
     'configuration_ping_requests' => 'Ping Requests',
     'configuration_ping_requests_desc' => 'The buttons line members can press: name, emergency or request, webhook, role to ping, sections and their boxes, cooldown, optional limits by Broadcast permission, corporation or alliance, and what an FC\'s answer to them starts from. The Ping Requests section of this page explains each one.',
     'configuration_structure_timers' => 'Structure Timers',
@@ -340,7 +349,7 @@ return [
     'perm_manage_scheduled' => 'Manage All Scheduled Pings - The "Fleet Coordinator" tier. Adds visibility and control over OTHER users\' scheduled pings (the list and calendar views become full-org views) plus the bulk-clear of inactive pings. Regular FCs with just Send Discord Pings already manage their own scheduled pings without this.',
     'perm_manage_templates' => 'Manage Templates - Create, edit, and delete your own broadcast templates.',
     'perm_manage_global_templates' => 'Manage Global Templates - Manage global templates visible to all users.',
-    'perm_admin' => 'Plugin Admin - Access the diagnostic page (Health Checks, Master Test, System Validation, Settings Health, Data Integrity, Broadcast Trace). Admin-only operational surface.',
+    'perm_admin' => 'Plugin Admin - Access the diagnostic page (Health Checks, Master Test, System Validation, Settings Health, Data Integrity, Broadcast Trace). Also shows every ping request button and member request. Timers and ops still follow your own corporations and roles, apart from Structure Manager\'s test structures.',
 
     // FAQ
     'faq' => 'Frequently Asked Questions',
@@ -406,46 +415,85 @@ return [
     'issue_requests_no_discord_solution2' => 'With seat-connector installed, the member has to link their Discord account through it first. The Ping Requests page tells them whether SeAT sees a link.',
 
     // What's New
-    'whats_new' => 'What\'s New',
-    'whats_new_intro' => 'Recent updates and new features added to SeAT Broadcast.',
 
-    // NEW badge on this release's features + the v2.0.0 What's New callout (Overview section)
+    // NEW badge on the latest release's features
     'v2_badge'  => 'NEW in v2.0.2',
     'mc_badge'  => 'Requires Manager Core',
-    'whats_new_v2_title'  => 'What\'s New in v2.0.0: The Planning HUB Era',
-    'whats_new_v2_intro'  => 'SeAT Broadcast steps up from a standalone Discord webhook sender into the <strong>Planning HUB</strong> for fleet commanders. With <strong>Manager Core</strong> and <strong>Structure Manager</strong> installed, structure timers and fleet ops flow onto a dedicated <strong>FC Opportunities</strong> board, and one click on any op opens a pre-filled form-up broadcast.',
-    'whats_new_v2_list'   => '<ul>
-        <li><strong>FC Opportunities board</strong>: focused FC view of upcoming structure timers, mining extractions and manual fleet ops, with live countdowns, severity, and a one-click <em>Form-up</em> button (in the sidebar whenever Manager Core is installed)</li>
-        <li><strong>Calendar / Planner split</strong>: tactical events (structure timers + mining extractions) live exclusively on FC Opportunities. The Broadcasts Calendar stays strictly broadcast-focused (scheduled + manual sent pings), uncluttered by timers. Form-up pings created from the board land on the calendar naturally</li>
-        <li><strong>Structure timer ingest</strong>: auto-detected reinforce / anchor / fuel timers and manual fleet ops flow in via Manager Core\'s EventBus, colour-coded by severity, surfaced on FC Opportunities</li>
-        <li><strong>Mining extraction ingest</strong>: moon extractions from Mining Manager v2.0.1+ appear on FC Opportunities as a distinct ⛏️ mining category with their fleet-able window (48h, or up to 96h with a moon drilling rig), multi-FC friendly, with optional T-2h pre-expiry alerts</li>
-        <li><strong>Pre-event reminder pings</strong>: flagged webhooks get automatic Discord embeds at T-24h and T-1h before structure timers, plus a single T-2h alert before mining extractions expire</li>
-        <li><strong>Settings &gt; Structure Timers tab</strong>: master alert toggles (structure and mining), default form-up lead time, plus live Manager Core / Structure Manager / Mining Manager detection</li>
-        <li><strong>EVE → local time</strong>: every EVE timestamp in the plugin gains a hover tooltip with your browser-local time; high-priority surfaces (Calendar, FC Opportunities, scheduled list) also show an inline "· HH:MM local" pill. The Scheduled Broadcast form has an Enter In: [EVE/Local] toggle, DST-safe</li>
-        <li><strong>Published events</strong>: <code>pings.broadcast.sent</code> and <code>pings.formup.scheduled</code> publish to Manager Core\'s EventBus so HR Manager (or any subscriber) can track active FC activity without reading SeAT Broadcast\'s database</li>
-        <li><strong>Hardening pass</strong>: webhook URLs encrypted at rest, restored TLS verification, queued sends, per-webhook rate limits</li>
-    </ul>',
-    'whats_new_v2_upgrade_note' => 'Upgrade is in place: no manual steps beyond <code>composer update</code> and restarting your SeAT stack (migrations auto-run). The internal PHP namespace was renamed from <code>MattFalahe\\Seat\\DiscordPings</code> to <code>DiscordPings</code>; if your install runs <code>php artisan route:cache</code>, clear it once after the upgrade.',
+    // What's New in v2: the picture of the whole major version, so it names no point release.
+    'whats_new_v2_title' => 'What\'s New in v2',
+    'whats_new_v2_name' => 'The Ecosystem Era: The Planning HUB',
+    'whats_new_v2_intro' => 'Version 1 sent broadcasts to Discord. Version 2 is where fleets get planned: what needs a fleet arrives by itself, members can ask for one, and one click turns either into a broadcast.',
+    'whats_new_v2_sections' => [
+        [
+            'icon' => 'bullseye',
+            'title' => 'One board to plan fleets from',
+            'items' => [
+                '<strong>FC Opportunities</strong> lists what needs a fleet, with live countdowns: structure timers and fleet ops from Structure Manager, moon extractions from Mining Manager, and what your members ask for. It needs Manager Core.',
+                '<strong>Form-up</strong> opens the Send form filled in from the row, and <strong>Schedule</strong> does the same for later. A badge says how many form-ups are already planned, so two FCs don\'t plan the same one.',
+                'Everyone sees the timers their corporations and roles allow. Structure Manager can ask for its own permissions here too.',
+            ],
+        ],
+        [
+            'icon' => 'hand-paper',
+            'title' => 'Members can call for help',
+            'items' => [
+                'Anyone with <strong>Line Member</strong> gets a <strong>Ping Requests</strong> page with the buttons you set up. An <strong>Emergency</strong> posts the moment it is pressed. A <strong>Request</strong> shows what it will post first and has a cooldown.',
+                'Each button has its own webhook, role to ping and questions, and can be limited to a corporation or an alliance. Members save forms with their ship and system, so one press carries it all.',
+                'An emergency can still be added to after it has gone out. The message on Discord updates without a second ping.',
+                'An FC answers from Discord or from FC Opportunities, and the request then says who answered.',
+            ],
+        ],
+        [
+            'icon' => 'bell',
+            'title' => 'Reminders go out by themselves',
+            'items' => [
+                'A webhook can get a reminder 24 hours and 1 hour before a structure timer, and one 2 hours before a moon extraction can no longer be fleeted.',
+                '<strong>Corporation Scope</strong> limits a webhook to one corporation\'s alerts. <strong>Settings, Structure Timers</strong> switches each kind on or off for the whole install, and <strong>Routing Map</strong> shows where they go.',
+            ],
+        ],
+        [
+            'icon' => 'paper-plane',
+            'title' => 'A broadcast form that helps you write',
+            'items' => [
+                'The message has a formatting bar with a <strong>Discord time</strong> picker, and FC name, formup location, comms and doctrine suggest as you type.',
+                'A mention can ping one member by name, picked from those SeAT Connector has linked.',
+                '<strong>Settings, Send Form</strong> sets what the form starts with, and can switch off @everyone and @here.',
+            ],
+        ],
+        [
+            'icon' => 'clock',
+            'title' => 'EVE time and your time',
+            'items' => [
+                'Every EVE time shows your local time as well, and a broadcast can be scheduled in either.',
+            ],
+        ],
+        [
+            'icon' => 'user-shield',
+            'title' => 'Who may do what',
+            'items' => [
+                'An FC with <strong>Send</strong> schedules broadcasts and manages their own. <strong>Manage All Scheduled Pings</strong> covers everybody\'s.',
+                '<strong>Line Member</strong> is for members who only ask, and <strong>Plugin Admin</strong> opens Diagnostics. See Permissions in this Help.',
+            ],
+        ],
+        [
+            'icon' => 'broadcast-tower',
+            'title' => 'Other plugins hear about broadcasts',
+            'items' => [
+                'With Manager Core installed, plugins such as HR Manager are told when a broadcast goes out and when a form-up is scheduled, so an active FC can be recognised.',
+            ],
+        ],
+        [
+            'icon' => 'shield-alt',
+            'title' => 'Safer, and easier to look after',
+            'items' => [
+                'Webhook addresses are stored encrypted and never shown in full on their edit form. Broadcasts go through the queue and keep to a limit per webhook.',
+                '<strong>Plugin Health reports</strong> tell an admin channel when a button or a webhook will not work the next time somebody needs it, and <strong>Diagnostics</strong> helps find out why.',
+                'Webhooks, templates and scheduled broadcasts from v1 carry on as they were. Without any other plugin, SeAT Broadcast still sends and schedules on its own.',
+            ],
+        ],
+    ],
     'fc_opportunities_requires_title' => 'Requires Manager Core',
     'fc_opportunities_requires_desc'  => 'The sidebar entry shows whenever Manager Core is installed. Structure timers and fleet ops reach the board from Structure Manager, and moon extractions from Mining Manager, both through Manager Core\'s EventBus. With neither, the board holds member requests only and says what to install; anyone reaching it through a link without Manager Core gets the same.',
-    'whats_new_fc_opportunities_title' => '🎯 FC Opportunities Board (2.0.0)',
-    'whats_new_fc_opportunities_desc' => 'A new FC Opportunities sidebar entry lists upcoming structure timers and fleet ops in a focused board with countdowns, severity, op type, and one-click buttons that turn an op into a pre-filled broadcast: "Form-up" to send it now, "Schedule" to send it later. Each op shows a "📡 N scheduled" badge once a form-up broadcast has been planned for it. Plus a configurable default form-up lead time (in minutes) on the Settings > Structure Timers tab.',
-    'whats_new_structure_timers_title' => '🛰️ Structure Timers from Structure Manager',
-    'whats_new_structure_timers_desc' => 'With Manager Core and Structure Manager installed, structure timers and fleet ops now appear automatically on the FC Opportunities board through Manager Core\'s EventBus. Webhooks can be flagged to send pre-timer reminder pings at T-24h and T-1h. See the Structure Timers section for full details. This integration is optional: SeAT Broadcast continues to work standalone when Manager Core is not installed.',
-    'whats_new_prepping_title' => '‼️ PREPING ‼️ Broadcast Type',
-    'whats_new_prepping_desc' => 'A new "‼️ PREPING ‼️" broadcast type is now available alongside Fleet Broadcast, Announcement, and Message. Use it to notify members that a fleet is being staged and is not yet ready to undock. The title appears in Discord exactly as "‼️ PREPING ‼️". Select it from the Broadcast Type dropdown on both the Send and Schedule forms.',
-    'whats_new_pap_config_title' => '🏷️ Configurable PAP Types',
-    'whats_new_pap_config_desc' => 'PAP types are no longer hardcoded. Admins can now manage them in Settings > PAP Types — add custom types, set sort order, or deactivate ones you do not use. Three defaults (Strategic, Peacetime, CTA) are created automatically on install/update. Active PAP types populate the dropdown on all broadcast forms.',
-    'whats_new_colorpicker_title' => '🎨 Visual Color Picker',
-    'whats_new_colorpicker_desc' => 'The Embed Color field now includes a colour swatch you can click to open the browser\'s native colour picker. Select a colour visually or continue typing a hex code — both stay in sync at all times. Selecting a different webhook still auto-fills the colour from that webhook\'s default.',
-    'whats_new_scheduled_visibility_title' => '👥 Scheduled Pings — Shared Visibility',
-    'whats_new_scheduled_visibility_desc' => 'Users with the Manage Scheduled Pings permission now see all users\' scheduled broadcasts in both the list view and the calendar, not just their own. A "Created By" column in the list identifies each ping\'s author. These users can also delete any scheduled broadcast, making it easy to resolve conflicts or prevent overlapping pings. Users without this permission continue to see only their own scheduled pings.',
-    'whats_new_calendar_history_title' => '📅 Manual Broadcasts on Calendar',
-    'whats_new_calendar_history_desc' => 'The calendar now shows manually sent broadcasts from the Send Broadcast page alongside scheduled ones. History pings render as a coloured dot + broadcast type icon + message — no full bar — so they are easy to distinguish. Sent scheduled pings also remain on the calendar dimmed with a strikethrough until deleted. Visibility follows your history permissions: View Ping History shows your own, View All History shows everyone\'s.',
-    'whats_new_bulk_clear_title' => '🧹 Bulk Clear Inactive Scheduled Pings',
-    'whats_new_bulk_clear_desc' => 'Directors and admins with the Manage Scheduled Pings permission can now bulk delete sent (inactive) scheduled broadcasts directly from the Scheduled Broadcasts page. Two buttons let you clear pings older than 7 days or older than 30 days in one click — keeping the list clean without touching any upcoming active pings.',
-    'whats_new_edit_scheduled_title' => '✏️ Edit Scheduled Broadcasts',
-    'whats_new_edit_scheduled_desc' => 'Scheduled broadcasts can now be edited after creation. Use the pencil button in the list or the Edit button in the calendar event popup. All fields are editable. For recurring series that have already fired, a clear notice explains that changes apply from the new scheduled time onwards — past occurrences are never modified. Clicking Edit on a specific future occurrence in the calendar pre-fills the time picker with that occurrence\'s time.',
 
     // Plugin info (legacy)
     'plugin_version' => 'Plugin Version',

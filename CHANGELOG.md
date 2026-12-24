@@ -5,6 +5,34 @@ Each version entry lists key changes for easier reference and upgrade planning.
 
 ---
 
+## 🧹 Version 2.0.3 — *December 2026*
+
+**Loose Ends.** Fixes for settings that didn't save what you picked, and for two places that showed more than they should.
+
+**Backwards compatible.** No migration, and nothing already saved is changed. A Plugin Admin who is not a SeAT superuser sees fewer timers on FC Opportunities than before, see below.
+
+### 🐛 Bug Fixes
+
+- Fixed: **Plugin Admin showed every corporation's timers.** Anyone with `discordpings.admin` saw every Structure Manager timer and moon extraction on FC Opportunities, whatever corporation or role it was for, and could look one up by its number in Diagnostics' Broadcast Trace. Both now follow the user's own corporations and roles, and the permissions Structure Manager asks for. A SeAT superuser still sees everything, and a Plugin Admin still sees the timers of Structure Manager's test structures.
+- Fixed: **a webhook's edit form put its full address in the page.** Anyone who has that address can post as the webhook. The form now shows it with the token cut. Leave the box empty to keep the saved address, or paste a new one to replace it.
+- Fixed: **a webhook could not be switched off.** Unticking **Active** on its edit form and saving left it active, in every release so far. If you switched one off that way, open it, untick Active and save again.
+- Fixed: **saving a webhook could remove its Corporation Scope.** When SeAT had no name for that corporation, the form showed "Any corporation", and saving it for any reason sent the webhook every corporation's alerts. The corporation stays on the list now, by its number. A webhook that already lost its scope needs it set again.
+- Fixed: **saving Send Form, or a ping request button, dropped defaults that had been switched off.** A deactivated webhook, role, channel or PAP type was missing from the list, so saving anything else on the form cleared it. It stays listed now, marked as switched off.
+- Fixed: **Diagnostics did not check every table.** Master Test skipped the ones for request answers, templates and webhook roles, and Data Integrity the one for request answers, so a missing one still passed.
+- Fixed: **the green "With" badge in Help was cut off in a narrow box** on a feature that needs two plugins. It wraps now.
+- Fixed: **the answers in Help's Frequently Asked Questions never opened.** Clicking a question did nothing, in every release since 2.0.0.
+
+### 🎨 Menu
+
+- The SeAT Broadcast menu has the Discord logo as its icon, the same as on Manager Core's ecosystem map.
+
+### 📖 Documentation
+
+- **What's New in v2 covers the whole of v2.** Help's Overview says what version 2 added since 1.0.6, by subject. The separate What's New page is gone: most of it was about 1.0.6.
+- **Help and the README say how to support my work.** I'm an EVE Online Partner, and Help's Overview and the README have my creator code for the EVE Online store.
+
+---
+
 ## 🙋 Version 2.0.2 — *December 2026*
 
 **Call for Help.** Line members get their own way into the plugin. You set up buttons in Settings ("Help, I'm tackled", "I want a mining fleet"), each with a webhook and a role to ping, and anyone holding the new **Line Member** permission presses one from the new **Ping Requests** page. The message reaches Discord with the sender's SeAT main character and corporation, plus their Discord name when seat-connector is installed and the account is linked, because the character in trouble can be any alt. FCs answer a request from a link in its Discord message, and everyone can see who did.

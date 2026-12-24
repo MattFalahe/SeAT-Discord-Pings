@@ -381,6 +381,9 @@
                     @if(! $broadcastTrace['found'])
                         <div class="diag-summary error">
                             No {{ $broadcastTrace['kind'] === 'tactical' ? 'tactical event' : 'scheduled ping' }} with id <code>{{ $broadcastTrace['id'] }}</code> found.
+                            @if($broadcastTrace['kind'] === 'tactical')
+                                You only find the ones FC Opportunities would show you.
+                            @endif
                         </div>
                     @else
                         <div class="diag-section">

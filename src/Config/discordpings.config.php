@@ -47,7 +47,8 @@ return [
         // Opportunities reads.
         'enabled' => true,
         // Days to keep resolved (dismissed / elapsed) timers before the
-        // cleanup job prunes them.
+        // cleanup job prunes them. Also how long after its window closed an
+        // extraction that never got its expired event is kept.
         'retention_days' => 14,
         // Default form-up lead time in minutes. When an FC clicks
         // "Schedule" on an FC Opportunities row, the scheduled time is

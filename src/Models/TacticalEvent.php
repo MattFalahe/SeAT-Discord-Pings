@@ -74,6 +74,29 @@ class TacticalEvent extends Model
     }
 
     /**
+     * Rows the daily cleanup deletes: dismissed or elapsed and untouched since
+     * the cutoff, plus extractions still marked active whose window closed
+     * before it. Those never got their expired event, and nothing else would
+     * ever take them out.
+     *
+     * Mining only. A structure timer still active after its time is left for
+     * Structure Manager to settle.
+     */
+    public function scopePrunable($query, Carbon $cutoff)
+    {
+        return $query->where(function ($q) use ($cutoff) {
+            $q->where(function ($resolved) use ($cutoff) {
+                $resolved->whereIn('status', ['dismissed', 'elapsed'])
+                    ->where('updated_at', '<', $cutoff);
+            })->orWhere(function ($missed) use ($cutoff) {
+                $missed->where('status', 'active')
+                    ->where('category_group', 'mining')
+                    ->where('eve_time', '<', $cutoff);
+            });
+        });
+    }
+
+    /**
      * Permissions the publishing plugin says a viewer must hold before this
      * row may be shown to them. All of them, not any one: a publisher's gate
      * is a requirement, unlike a request button's audience.

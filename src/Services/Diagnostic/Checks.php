@@ -349,7 +349,7 @@ class Checks
             ->count();
 
         $days = max(1, (int) config('discordpings.structure_events.retention_days', 14));
-        $old = TacticalEvent::whereIn('status', ['dismissed', 'elapsed'])->where('updated_at', '<', Carbon::now()->subDays($days))->count();
+        $old = TacticalEvent::prunable(Carbon::now()->subDays($days))->count();
         $stuck = ScheduledPing::due()->where('scheduled_at', '<', Carbon::now()->subMinutes(15))->count();
 
         return [
@@ -359,7 +359,7 @@ class Checks
                 $orphans === 0 ? 'None' : $orphans . ' rows name a webhook that is gone. Deleting a webhook takes its history with it, so something removed one straight from the database.'
             ),
             $this->check(
-                'Finished timers past their ' . $days . ' days',
+                'Finished timers and extractions past their ' . $days . ' days',
                 $old === 0 ? 'ok' : 'info',
                 $old === 0 ? 'None' : $old . ' waiting for the next daily cleanup. If the number only grows, discordpings:cleanup-history isn\'t running.'
             ),
@@ -408,7 +408,7 @@ class Checks
             $this->check(
                 'Extractions that should be over',
                 $stale === 0 ? 'ok' : 'warn',
-                $stale === 0 ? 'None' : $stale . ' closed more than 3 hours ago and still show as active. Mining Manager\'s scan or Manager Core\'s event delivery may have stopped.'
+                $stale === 0 ? 'None' : $stale . ' closed more than 3 hours ago and still show as active. Mining Manager\'s scan or Manager Core\'s event delivery may have stopped. The daily cleanup removes them once they are past their days.'
             ),
         ];
     }

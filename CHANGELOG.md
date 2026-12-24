@@ -33,6 +33,7 @@ Each version entry lists key changes for easier reference and upgrade planning.
 ### 🐛 Bug Fixes
 
 - Fixed: saving a webhook cleared the SeAT roles stored for it, which no form shows.
+- Fixed: a moon extraction that never got its expired event stayed in Broadcast's own table for good. The daily cleanup now removes it once its window closed more than 14 days ago (`structure_events.retention_days`). FC Opportunities had already stopped showing it, structure timers are left alone, and nothing in Mining Manager is touched.
 
 ---
 

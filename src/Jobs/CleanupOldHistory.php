@@ -42,17 +42,16 @@ class CleanupOldHistory implements ShouldQueue
             throw $e; // Re-throw to mark job as failed
         }
 
-        // Prune resolved tactical events (structure timers ingested from
-        // Manager Core's EventBus). Best-effort — never fails the job.
+        // Prune finished tactical events (structure timers and extractions
+        // ingested from Manager Core's EventBus). Best-effort — never fails
+        // the job.
         try {
             $timerRetentionDays = (int) config('discordpings.structure_events.retention_days', 14);
             $timerCutoff = Carbon::now()->subDays(max(1, $timerRetentionDays));
 
-            $prunedTimers = TacticalEvent::whereIn('status', ['dismissed', 'elapsed'])
-                ->where('updated_at', '<', $timerCutoff)
-                ->delete();
+            $prunedTimers = TacticalEvent::prunable($timerCutoff)->delete();
 
-            Log::info('Discord Pings: Cleaned up ' . $prunedTimers . ' resolved tactical event records.');
+            Log::info('Discord Pings: Cleaned up ' . $prunedTimers . ' finished tactical event records.');
         } catch (\Throwable $e) {
             Log::warning('Discord Pings: Failed to cleanup tactical events', [
                 'error' => $e->getMessage()
